@@ -68,7 +68,7 @@ kbd{font:500 11px/1 var(--font);color:var(--faint);border:1px solid var(--line2)
 .donebtn{width:16px;height:16px;flex:none;border-radius:50%;border:1.5px solid var(--c,var(--muted));background:transparent;padding:0;display:grid;place-items:center}
 .donebtn:hover{background:color-mix(in srgb,var(--c,var(--accent)) 20%,transparent)}
 .donebtn.on{background:var(--c,var(--accent));border-color:var(--c,var(--accent))}
-.donebtn.on::after{content:"";width:4px;height:7px;border:solid #0a0a0a;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.donebtn.on::after{content:"";width:4px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
 
 /* labels and tags */
 .lbl{--lc:var(--accent);display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;line-height:1;padding:3px 8px 3px 7px;border-radius:99px;white-space:nowrap;color:color-mix(in srgb,var(--lc) 80%,var(--text));background:color-mix(in srgb,var(--lc) 14%,transparent)}
@@ -292,6 +292,15 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .rt-empty{margin:0;padding:4px 24px;color:var(--muted);font-size:13px}
 .rt-add{padding:8px 20px 0}
 .rt-del{margin-right:auto}
+/* which weekdays a routine fills by itself */
+.rt-days{display:flex;flex-direction:column;gap:5px;padding:0 24px 12px;font-size:12.5px;color:var(--muted)}
+.rt-days-row{display:flex;gap:4px;flex-wrap:wrap}
+.rt-day{min-width:38px;height:28px;padding:0 8px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--muted);font-size:12.5px}
+.rt-day:hover{color:var(--text)}
+.rt-day.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.rt-days small{color:var(--faint);font-size:11.5px}
+.lib-apply-row{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.lib-apply-row .lib-apply{margin-top:0}
 
 /* mini calendar */
 .mini{padding:14px 12px 12px}
@@ -378,7 +387,7 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .adlabel,.adcell{position:sticky;top:56px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);min-height:28px;padding:3px}
 .adlabel{left:0;z-index:7;font-size:10.5px;color:var(--faint);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;white-space:nowrap}
 .adcell{border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
-.chip{display:block;width:100%;text-align:left;border:0;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 22%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 13%,var(--bg)));box-shadow:inset 3px 0 0 var(--c);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:block;width:100%;text-align:left;border:0;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 34%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 22%,var(--bg)));box-shadow:inset 3px 0 0 var(--c);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 30%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 19%,var(--bg)))}
 .chip.done{text-decoration:line-through;opacity:.45;filter:saturate(.15)}
 .times{position:sticky;left:0;z-index:4;background:var(--bg);height:calc(24*var(--hpx))}
@@ -395,7 +404,7 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 
 /* event cards */
 /* A card is just its name, centered, with the same space on both sides of the colored edge. */
-.card{position:absolute;z-index:2;overflow:hidden;cursor:pointer;border-radius:6px;padding:4px 10px 4px 13px;display:flex;align-items:center;container-type:size;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 13%,var(--bg)));user-select:none;-webkit-user-select:none}
+.card{position:absolute;z-index:2;overflow:hidden;cursor:pointer;border-radius:6px;padding:4px 10px 4px 13px;display:flex;align-items:center;container-type:size;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 22%,var(--bg)));user-select:none;-webkit-user-select:none}
 .card:hover{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 20%,var(--bg)))}
 .card:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-index:8}
 .card.dragging{z-index:9;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:grabbing;transition:none}
@@ -554,6 +563,25 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .cm-md-table td.editing,.cm-md-table th.editing{padding:2px 4px}
 .cm-md-cellinput{width:100%;min-width:4em;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;outline:0}
 .cm-md-table td{position:relative}
+.cm-md-table td:first-child,.cm-md-table th:first-child{padding-left:20px}
+.cm-md-rowgrip{position:absolute;left:3px;top:50%;margin-top:-9px;width:14px;height:18px;display:grid;place-items:center;font-size:11px;color:var(--faint);cursor:grab;opacity:0;touch-action:none;user-select:none}
+.cm-md-table tr:hover .cm-md-rowgrip{opacity:1}
+@media (hover:none){.cm-md-rowgrip{opacity:.6}}
+.cm-md-table tr.dragging{opacity:.45}
+.cm-md-table tr.drop-before td{box-shadow:inset 0 2px 0 var(--accent)}
+.cm-md-table tr.drop-after td{box-shadow:inset 0 -2px 0 var(--accent)}
+/* the "/" menu */
+.cm-tooltip.cm-slash{min-width:200px;padding:4px;background:var(--panel);border:0;border-radius:10px;box-shadow:var(--pop);font-size:13px}
+.cm-slash-item{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 6px;border-radius:7px;color:var(--text);cursor:pointer}
+.cm-slash-item.on{background:var(--hover)}
+.cm-slash-mark{width:28px;text-align:center;font:600 11px var(--mono);color:var(--muted);background:var(--panel2);border-radius:5px;padding:2px 0}
+/* grips beside list items */
+.mdedit .cm-gutters{background:transparent;border:0;color:var(--faint)}
+.cm-md-gripgutter{width:16px}
+.cm-md-linegrip{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;cursor:grab;opacity:.3;touch-action:none;user-select:none}
+.cm-md-linegrip:hover{opacity:1;color:var(--text)}
+.cm-md-drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.cm-md-drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
 .cm-md-table td:last-child{padding-right:28px}
 .cm-md-rowdel{position:absolute;top:50%;right:4px;width:20px;height:20px;margin-top:-10px;border:0;padding:0;border-radius:5px;background:none;color:var(--faint);font-size:15px;line-height:1;opacity:0;cursor:pointer}
 .cm-md-table tr:hover .cm-md-rowdel{opacity:1}
@@ -711,6 +739,20 @@ dialog.tpldialog{width:min(720px,96vw)}
 @media (hover:none){.cat-row .iconbtn,.cat-grip{opacity:.6}}
 .cat-row input:hover{border-color:var(--line)}
 .cat-row input:focus{border-color:var(--accent);background:var(--bg);outline:0}
+/* weekly goal per category: a compact dropdown, quiet until set */
+.cat-goal{flex:none;max-width:6.5em;height:26px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--faint);font:inherit;font-size:12px;padding:0 2px;cursor:pointer}
+.cat-goal.set{color:var(--text)}
+.cat-row:hover .cat-goal,.cat-goal:focus{border-color:var(--line2);color:var(--text)}
+/* weekly goals: category, a bar toward the goal, "3h of 5h" */
+.goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.goals li{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;align-items:center;gap:10px;font-size:12.5px}
+.goal-name{min-width:0;overflow:hidden}
+.goal-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.goal-bar i{display:block;height:100%;border-radius:99px;background:var(--gc)}
+.goal-n{display:inline-flex;align-items:center;gap:3px;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.goals li.met .goal-n{color:var(--ok)}
+.weekgoals{padding:12px var(--gutter,16px) 14px;border-bottom:1px solid var(--line)}
+.weekgoals h2{margin:0 0 10px;font-size:13px;font-weight:600}
 .cat-actions{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
 .cat-hint{display:block;color:var(--muted);font-size:12px;line-height:1.5}
 .segmented{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--panel2)}
@@ -807,18 +849,24 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
 .tplpick-foot{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-top:1px solid var(--line)}
 .tplpick-foot .btn{font-size:12.5px}
 @media (max-width:520px){.tplpick-group ul{grid-template-columns:minmax(0,1fr)}}
-.ctxmenu{position:fixed;z-index:60;min-width:248px;padding:5px;background:var(--panel);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column}
-.ctxitem{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:6px 10px;border-radius:7px;font-size:13.5px;color:var(--text)}
+.ctxmenu{position:fixed;z-index:60;min-width:248px;max-width:min(290px,calc(100vw - 16px));padding:5px;background:var(--panel);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column}
+.ctxitem{display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:9px;border:0;background:transparent;text-align:left;padding:4px 9px;border-radius:6px;font-size:13px;line-height:1.45;color:var(--text)}
 .ctxitem:hover:not(:disabled),.ctxitem:focus-visible{background:var(--hover);outline:none}
 .ctxitem:disabled{color:var(--faint);cursor:default}
 .ctxicon{display:grid;place-items:center;color:var(--muted)}
 .ctxitem.danger,.ctxitem.danger .ctxicon{color:var(--danger)}
 .ctxitem kbd{border:0;padding:0;font-size:12px}
 .ctxcheck{display:grid;place-items:center;width:16px;color:var(--accent)}
-.ctxsep{height:1px;background:var(--line);margin:4px 6px}
+.ctxsep{height:1px;background:var(--line);margin:3px 6px}
+/* pills: categories in a menu, wrapping */
+.ctxpills{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px 6px}
+.ctxpill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--text);font-size:12px;white-space:nowrap}
+.ctxpill:hover,.ctxpill:focus-visible{background:var(--hover);outline:none}
+.ctxpill.on{border-color:var(--pc,var(--accent));background:color-mix(in srgb,var(--pc,var(--accent)) 18%,transparent)}
+.ctxpill-dot{width:7px;height:7px;border-radius:50%;background:var(--pc)}
 /* Colors and chips share the menu's width in equal columns, so the rows line up. */
-.ctxswatches{display:grid;grid-template-columns:repeat(var(--n),1fr);justify-items:center;row-gap:10px;padding:8px 10px}
-.ctxsw{width:20px;height:20px;border-radius:50%;border:0;padding:0;background:linear-gradient(135deg,var(--c),var(--c2,var(--c)))}
+.ctxswatches{display:flex;flex-wrap:wrap;gap:5px;padding:6px 8px}
+.ctxsw{width:18px;height:18px;border-radius:50%;border:0;padding:0;background:linear-gradient(135deg,var(--c),var(--c2,var(--c)))}
 .ctxsw:hover{transform:scale(1.12)}
 .ctxsw:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .ctxsw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--c)}
@@ -899,8 +947,8 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
    faint pastels), and a hairline plus soft shadow so white cards stand off the grey sidebars.
    ========================================================================== */
 :root[data-theme="light"] .card,:root[data-theme="light"] .chip,:root[data-theme="light"] .mchip.allday,:root[data-theme="light"] .f-allday li{
-  background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,#fff),color-mix(in srgb,var(--c2,var(--c)) 12%,#fff));color:color-mix(in srgb,var(--c) 34%,#111111)}
-:root[data-theme="light"] .card:hover,:root[data-theme="light"] .chip:hover{background:linear-gradient(120deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c2,var(--c)) 18%,#fff))}
+  background:linear-gradient(120deg,color-mix(in srgb,var(--c) 34%,#fff),color-mix(in srgb,var(--c2,var(--c)) 20%,#fff));color:color-mix(in srgb,var(--c) 42%,#111111)}
+:root[data-theme="light"] .card:hover,:root[data-theme="light"] .chip:hover{background:linear-gradient(120deg,color-mix(in srgb,var(--c) 44%,#fff),color-mix(in srgb,var(--c2,var(--c)) 28%,#fff))}
 :root[data-theme="light"] .spine{background:color-mix(in srgb,var(--c) 40%,transparent)}
 :root[data-theme="light"] .card.isdone,:root[data-theme="light"] .chip.done{opacity:1;filter:none;background:#fff;color:var(--faint);box-shadow:inset 0 0 0 1px var(--line)}
 :root[data-theme="light"] .card.isdone .spine{background:var(--line2)}

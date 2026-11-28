@@ -1,22 +1,21 @@
 import type { MsgKey } from '../i18n';
 
 /**
- * Google Calendar's eleven event colorIds, mapped to the planner's own palette: light, soft
- * tones (each hue mixed about a third toward white). Google shows its own shades of these in
- * its apps (e.g. 5 is "Banana", 7 "Peacock").
+ * Google Calendar's eleven event colorIds, mapped to the planner's own palette of strong,
+ * vivid colors. Google shows its own shades of these in its apps (e.g. 5 is "Banana", 7 "Peacock").
  */
 export const COLORS: Record<string, string> = {
-  '11': '#ff9f9f',
-  '6': '#ffca84',
-  '5': '#f8d984',
-  '2': '#bee494',
-  '10': '#7adcb3',
-  '7': '#74d9eb',
-  '9': '#8db4ff',
-  '1': '#bebfff',
-  '3': '#c19fff',
-  '4': '#ffa9da',
-  '8': '#b4bbce',
+  '11': '#ff6b6b',
+  '6': '#ffae42',
+  '5': '#f5c542',
+  '2': '#9bd65b',
+  '10': '#33c98a',
+  '7': '#29c4e0',
+  '9': '#4f8cff',
+  '1': '#9b9cff',
+  '3': '#a06bff',
+  '4': '#ff7ac6',
+  '8': '#8c96b3',
 };
 
 /**
@@ -57,17 +56,17 @@ export const COLOR_NAMES: Record<string, MsgKey> = {
 
 /** Where each color's gradient ends: a neighbouring hue, so cards shade from one to the other. */
 export const COLOR_ENDS: Record<string, string> = {
-  '11': '#ff95bf',
-  '6': '#ffa993',
-  '5': '#ffca84',
-  '2': '#8ddcb3',
-  '10': '#6fd1db',
-  '7': '#81b4ff',
-  '9': '#a998ff',
-  '1': '#d8beff',
-  '3': '#ec9fe4',
-  '4': '#ffbdbd',
-  '8': '#a1a9c0',
+  '11': '#ff5c9d',
+  '6': '#ff7a59',
+  '5': '#ffae42',
+  '2': '#4fc98a',
+  '10': '#22b8c8',
+  '7': '#3d8bff',
+  '9': '#7b61ff',
+  '1': '#c39bff',
+  '3': '#e26bd6',
+  '4': '#ff9a9a',
+  '8': '#6f7b9e',
 };
 
 export const DEFAULT_COLOR = '9';

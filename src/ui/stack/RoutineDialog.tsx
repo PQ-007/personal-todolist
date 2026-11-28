@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type MouseEvent } from 'react';
 import { colorOf, colorOptions } from '../../domain/colors';
 import { addMin, hm, withTime } from '../../domain/dates';
 import { LENGTHS } from '../../domain/stack';
-import { fmtDuration, t } from '../../i18n';
+import { cleanDays } from '../../domain/routines';
+import { fmtDate, fmtDuration, t } from '../../i18n';
 import { planner, usePlanner, type Routine, type RoutineItem } from '../../state/planner';
 import { categoryItems } from '../common/category';
 import { ContextMenu, type MenuState } from '../common/ContextMenu';
@@ -12,6 +13,10 @@ import { isImeKey } from '../common/ime';
 import { LabelTag } from '../common/LabelTag';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Weekdays (Date.getDay numbers), Monday first. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+/** A weekday's name: Jan 4 2026 was a Sunday. */
+export const weekdayName = (d: number, style: 'short' | 'long' | 'narrow') => fmtDate(new Date(2026, 0, 4 + d), { weekday: style });
 
 /** The time `minutes` after "HH:MM", kept on the same day. */
 function after(time: string, minutes: number): string {
@@ -32,6 +37,7 @@ export function RoutineDialog({ routine, items: initial, onClose }: { routine?: 
   const { templates } = usePlanner();
   const [name, setName] = useState(routine?.name ?? '');
   const [items, setItems] = useState<RoutineItem[]>(() => routine?.items ?? initial ?? []);
+  const [days, setDays] = useState<number[]>(() => routine?.days ?? []);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const valid = items.every((i) => TIME.test(i.time) && i.title.trim());
   const ok = !!name.trim() && items.length > 0 && valid;
@@ -79,7 +85,7 @@ export function RoutineDialog({ routine, items: initial, onClose }: { routine?: 
   const save = () => {
     if (!ok) return;
     const clean = items.map((i) => ({ ...i, title: i.title.trim() })).sort((a, b) => a.time.localeCompare(b.time));
-    planner.saveRoutine(name.trim(), clean, routine?.id);
+    planner.saveRoutine(name.trim(), clean, cleanDays(days), routine?.id);
     onClose();
   };
 
@@ -114,6 +120,24 @@ export function RoutineDialog({ routine, items: initial, onClose }: { routine?: 
             }}
           />
         </label>
+        <div className="rt-days">
+          <span className="rt-days-label">{t('routine.days')}</span>
+          <div className="rt-days-row" role="group" aria-label={t('routine.days')}>
+            {WEEK.map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={days.includes(d)}
+                className={'rt-day' + (days.includes(d) ? ' on' : '')}
+                title={weekdayName(d, 'long')}
+                onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])}
+              >
+                {weekdayName(d, 'short')}
+              </button>
+            ))}
+          </div>
+          <small>{t(days.length ? 'routine.daysHint' : 'routine.manual')}</small>
+        </div>
         {items.length ? (
           <ol className="rt-items rt-edit">
             {items.map((i, n) => (

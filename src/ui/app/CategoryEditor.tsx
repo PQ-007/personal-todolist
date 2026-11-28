@@ -1,12 +1,15 @@
 import { useState, type CSSProperties } from 'react';
 import { COLOR_IDS, colorOptions } from '../../domain/colors';
 import { missingBuiltins, type Category } from '../../domain/labels';
-import { t } from '../../i18n';
+import { fmtDuration, t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
 import { builtinName, categoryColor, categoryName } from '../common/category';
 import { confirmDialog } from '../common/confirm';
 import { ContextMenu, type MenuState } from '../common/ContextMenu';
 import { Icon } from '../common/Icon';
+
+/** Weekly goals offered, in hours. */
+const GOAL_HOURS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40];
 
 /**
  * The categories, edited in place: drag to reorder, click the swatch for a color, type a
@@ -93,6 +96,20 @@ export function CategoryEditor() {
               autoFocus={fresh === c.id}
               onChange={(e) => planner.updateCategory(c.id, { name: e.target.value })}
             />
+            <select
+              className={'cat-goal' + (c.goalMinutes ? ' set' : '')}
+              value={c.goalMinutes ?? 0}
+              aria-label={t('goal.label')}
+              title={t('goal.label')}
+              onChange={(e) => planner.updateCategory(c.id, { goalMinutes: Number(e.target.value) || undefined })}
+            >
+              <option value={0}>{t('goal.none')}</option>
+              {GOAL_HOURS.map((h) => (
+                <option key={h} value={h * 60}>
+                  {t('goal.short', { time: fmtDuration(h * 60) })}
+                </option>
+              ))}
+            </select>
             <button type="button" className="iconbtn danger" aria-label={t('cat.delete')} title={t('cat.delete')} onClick={() => remove(c)}>
               <Icon name="trash" size={16} />
             </button>

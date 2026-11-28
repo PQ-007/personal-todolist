@@ -1,7 +1,7 @@
 import { routines as routineStore, type Routine } from '../data/routineStore';
 import { templates as templateStore, type Template } from '../data/templateStore';
-import { addDays, hm, startOfDay } from '../domain/dates';
-import { routineFromDay, routineTasks, type RoutineItem } from '../domain/routines';
+import { addDays, hm, mondayOf, startOfDay, ymd } from '../domain/dates';
+import { AUTO_DAYS, routineFromDay, routineTasks, type RoutineItem } from '../domain/routines';
 import { itemFromTemplate, nextFreeSlot, taskFromItem } from '../domain/stack';
 import type { Task } from '../domain/types';
 import { fmtDate, t as tr } from '../i18n';
@@ -73,9 +73,72 @@ export class Library {
   /* ---------- routines ---------- */
 
   /** Saves a routine: changes to routine `id`, or a new one (replacing one with the same name). */
-  saveRoutine(name: string, items: RoutineItem[], id?: string) {
-    this.state.set({ routines: id ? routineStore.update({ id, name, items }) : routineStore.add({ name, items }) });
+  saveRoutine(name: string, items: RoutineItem[], days: number[] = [], id?: string) {
+    const fields = { name, items, ...(days.length ? { days } : {}) };
+    this.state.set({ routines: id ? routineStore.update({ id, ...fields }) : routineStore.add(fields) });
     this.state.toast(tr('routine.saved', { name }));
+  }
+
+  /**
+   * Scheduled routines fill their weekdays by themselves: each day on screen in the coming week
+   * (today and the AUTO_DAYS - 1 after) gets the routine's events once. A day filled before isn't
+   * filled again, so events deleted from it stay deleted. Call once the days on screen are loaded.
+   */
+  autoApply() {
+    const { routines, range } = this.state.get();
+    const scheduled = routines.filter((r) => r.days?.length);
+    if (!scheduled.length) return;
+    const today = startOfDay(new Date());
+    const until = addDays(today, AUTO_DAYS);
+    const ids: string[] = [];
+    for (let d = range.from; d < addDays(range.from, range.days); d = addDays(d, 1)) {
+      if (d < today || d >= until) continue;
+      for (const r of scheduled) {
+        const date = ymd(d);
+        if (!r.days!.includes(d.getDay()) || routineStore.applied(r.id, date)) continue;
+        for (const task of routineTasks(r.items, d, this.state.get().tasks)) ids.push(this.calendar.add(task));
+        routineStore.markApplied(r.id, [date]);
+      }
+    }
+    if (ids.length) {
+      this.state.toast(tr('routine.autoApplied', { n: ids.length }), {
+        label: tr('toast.undo'),
+        run: () => ids.forEach((id) => this.calendar.remove(id)),
+      });
+    }
+  }
+
+  /** Puts a routine on each of its weekdays in the week of `day` (every day if it has none). Undo removes them. */
+  async applyRoutineToWeek(routine: Routine, day: Date) {
+    const monday = mondayOf(day);
+    const { range, tasks: shown } = this.state.get();
+    let tasks = shown;
+    if (monday < range.from || addDays(monday, 7) > addDays(range.from, range.days)) {
+      try {
+        // One lookup for the whole week.
+        tasks = await this.calendar.tasksIn(monday, 7);
+      } catch (e) {
+        this.state.fail(e);
+        return;
+      }
+    }
+    const ids: string[] = [];
+    const dates: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(monday, i);
+      if (routine.days?.length && !routine.days.includes(d.getDay())) continue;
+      for (const task of routineTasks(routine.items, d, tasks)) ids.push(this.calendar.add(task));
+      dates.push(ymd(d));
+    }
+    routineStore.markApplied(routine.id, dates);
+    if (!ids.length) {
+      this.state.toast(tr('routine.allThereWeek'));
+      return;
+    }
+    this.state.toast(tr('routine.applied', { n: ids.length, name: routine.name }), {
+      label: tr('toast.undo'),
+      run: () => ids.forEach((id) => this.calendar.remove(id)),
+    });
   }
   /** Deletes a routine; undo puts it back where it was. */
   removeRoutine(id: string) {

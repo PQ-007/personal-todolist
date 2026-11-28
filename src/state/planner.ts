@@ -190,8 +190,9 @@ export class Planner {
   /* ---------- loading (see DayLoader) ---------- */
 
   /** Loads the days on screen. Resolves once they are loaded, by this load or a newer one. */
+  /** Loads the days on screen; scheduled routines then fill any coming days among them. */
   refresh(): Promise<void> {
-    return this.days.refresh();
+    return this.days.refresh().then(() => this.fillRoutines());
   }
   peek(from: Date, to: Date): Promise<Task[]> {
     return this.days.peek(from, to);
@@ -204,7 +205,7 @@ export class Planner {
   private onVisibility() {
     if (document.visibilityState === 'hidden') return this.days.leaving();
     // Back within a minute of loading: nothing to ask Google yet.
-    if (!this.state.needAuth) void this.days.refreshIfStale(TAB_FRESH_MS);
+    if (!this.state.needAuth) void this.days.refreshIfStale(TAB_FRESH_MS).then(() => this.fillRoutines());
   }
 
   /* ---------- navigation ---------- */
@@ -220,7 +221,7 @@ export class Planner {
     if (patch.view || patch.span) saveView({ view: next.view, span: next.span });
     this.set({ ...next, range });
     // Days seen a moment ago show from the offline copy rather than asking Google again.
-    if (moved) void this.days.refreshIfStale();
+    if (moved) void this.days.refreshIfStale().then(() => this.fillRoutines());
   }
 
   /** Shows the day `task` is on, resolving once it's loaded (so the task can be opened). */
@@ -480,9 +481,18 @@ export class Planner {
   placeTemplateOn(tpl: Template, day: Date): Promise<void> {
     return this.library.placeTemplateOn(tpl, day);
   }
-  /** Saves changes to routine `id`, or a new routine when there is none. */
-  saveRoutine(name: string, items: RoutineItem[], id?: string) {
-    this.library.saveRoutine(name, items, id);
+  /** Saves changes to routine `id`, or a new routine when there is none. `days`: the weekdays it fills by itself. */
+  saveRoutine(name: string, items: RoutineItem[], days: number[] = [], id?: string) {
+    this.library.saveRoutine(name, items, days, id);
+    this.fillRoutines();
+  }
+  /** Puts a routine on its weekdays in the week of `day`; undo removes them. */
+  applyRoutineToWeek(routine: Routine, day: Date): Promise<void> {
+    return this.library.applyRoutineToWeek(routine, day);
+  }
+  /** Lets scheduled routines fill the coming days on screen, once those are loaded (and signed in). */
+  private fillRoutines() {
+    if (!this.state.needAuth && this.days.showsRange()) this.library.autoApply();
   }
   removeRoutine(id: string) {
     this.library.removeRoutine(id);

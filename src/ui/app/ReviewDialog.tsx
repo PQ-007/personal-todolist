@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { colorVars } from '../../domain/colors';
 import { addDays, mondayOf, sameDay, ymd } from '../../domain/dates';
-import { streaks, weekReview, type Streak, type WeekReview } from '../../domain/review';
+import { goalProgress, streaks, weekReview, type Streak, type WeekReview } from '../../domain/review';
 import type { Task } from '../../domain/types';
 import { fmtDate, fmtDuration, fmtRange, t } from '../../i18n';
 import { planner } from '../../state/planner';
@@ -9,6 +9,7 @@ import { Dialog } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { categoryColor, categoryOf } from '../common/category';
 import { LabelTag } from '../common/LabelTag';
+import { GoalList } from './WeekGoals';
 
 /** How far back streaks look. */
 const HISTORY_DAYS = 56;
@@ -35,9 +36,11 @@ export function ReviewDialog({ onClose }: { onClose: () => void }) {
 
   const tasks = loaded?.key === key ? loaded.tasks : null;
   const now = new Date();
-  const order = planner.get().categories.map((c) => c.id);
+  const { categories } = planner.get();
+  const order = categories.map((c) => c.id);
   const week = tasks && weekReview(tasks, monday, order);
   const prev = tasks && weekReview(tasks, addDays(monday, -7), order);
+  const goals = week ? goalProgress(week, categories) : [];
   // Streaks as of the end of the week shown (or now, for the current week).
   const asOf = addDays(monday, 7) < now ? addDays(monday, 7) : now;
   const runs = tasks ? streaks(tasks, asOf).slice(0, MAX_STREAKS) : [];
@@ -104,6 +107,13 @@ export function ReviewDialog({ onClose }: { onClose: () => void }) {
                 })}
               </ol>
             </section>
+
+            {goals.length > 0 && (
+              <section aria-label={t('goal.title')}>
+                <h3>{t('goal.title')}</h3>
+                <GoalList rows={goals} />
+              </section>
+            )}
 
             {week.minutes > 0 && <TimeByCategory week={week} />}
 

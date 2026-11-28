@@ -15,6 +15,8 @@ export interface Category {
   name: string;
   /** Google Calendar colorId (see colors.ts). */
   colorId: string;
+  /** Hours (in minutes) to spend on it each week; unset for no goal. */
+  goalMinutes?: number;
 }
 
 /** Ready-made categories, each in its own color; shown with translated names until renamed. */
@@ -55,7 +57,8 @@ export function cleanCategories(raw: unknown): Category[] {
   for (const c of raw) {
     if (!isCategory(c) || seen.has(c.id)) continue;
     seen.add(c.id);
-    out.push({ id: c.id, name: c.name.slice(0, 40), colorId: c.colorId });
+    const goal = c.goalMinutes;
+    out.push({ id: c.id, name: c.name.slice(0, 40), colorId: c.colorId, ...(typeof goal === 'number' && goal > 0 && goal <= 168 * 60 ? { goalMinutes: Math.round(goal) } : {}) });
     if (out.length === MAX_CATEGORIES) break;
   }
   return out;

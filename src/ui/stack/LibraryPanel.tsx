@@ -6,7 +6,7 @@ import { planner, usePlanner, type Routine, type RoutineItem, type Template } fr
 import type { MenuState } from '../common/ContextMenu';
 import { STACK_MIME, stackDrag } from '../common/dnd';
 import { Icon } from '../common/Icon';
-import { RoutineDialog } from './RoutineDialog';
+import { RoutineDialog, weekdayName } from './RoutineDialog';
 import { TemplateDialog } from './TemplateDialog';
 
 const dayName = (d: Date) => fmtDate(d, { month: 'short', day: 'numeric', weekday: 'short' });
@@ -42,6 +42,7 @@ export function LibraryPanel({ show, onMenu }: { show: 'templates' | 'routines';
   const routineMenu = (e: MouseEvent | KeyboardEvent, r: Routine) =>
     menuAt(e, r.name, [
       { label: t('routine.apply', { day: when }), icon: 'plus', onSelect: () => void planner.applyRoutine(r, day) },
+      { label: t('routine.applyWeek'), icon: 'week', onSelect: () => void planner.applyRoutineToWeek(r, day) },
       { label: t('routine.edit'), icon: 'edit', onSelect: () => setEditing({ routine: r }) },
       { kind: 'separator' },
       { label: t('routine.delete'), icon: 'trash', danger: true, onSelect: () => planner.removeRoutine(r.id) },
@@ -135,7 +136,9 @@ export function LibraryPanel({ show, onMenu }: { show: 'templates' | 'routines';
                 <button type="button" className="lib-rt-name" title={t('routine.edit')} onClick={() => setEditing({ routine: r })}>
                   {r.name}
                 </button>
-                <span className="lib-len">{t('routine.events', { n: r.items.length })}</span>
+                <span className="lib-len">
+                  {r.days?.length ? r.days.map((d) => weekdayName(d, 'narrow')).join(' ') : t('routine.events', { n: r.items.length })}
+                </span>
                 <button type="button" className="iconbtn" aria-label={t('more.menu')} title={t('more.menu')} onClick={(e) => routineMenu(e, r)}>
                   <Icon name="more" size={16} />
                 </button>
@@ -148,10 +151,18 @@ export function LibraryPanel({ show, onMenu }: { show: 'templates' | 'routines';
                   </li>
                 ))}
               </ol>
-              <button type="button" className="btn lib-apply" onClick={() => void planner.applyRoutine(r, day)}>
-                <Icon name="plus" size={15} />
-                {t('routine.apply', { day: when })}
-              </button>
+              <div className="lib-apply-row">
+                <button type="button" className="btn lib-apply" onClick={() => void planner.applyRoutine(r, day)}>
+                  <Icon name="plus" size={15} />
+                  {t('routine.apply', { day: when })}
+                </button>
+                {r.days?.length ? (
+                  <button type="button" className="btn lib-apply" title={t('routine.applyWeek')} onClick={() => void planner.applyRoutineToWeek(r, day)}>
+                    <Icon name="week" size={15} />
+                    {t('routine.applyWeek')}
+                  </button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

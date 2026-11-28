@@ -89,3 +89,17 @@ export function streaks(tasks: Task[], now: Date): Streak[] {
   }
   return out.sort((a, b) => b.current - a.current || b.best - a.best);
 }
+
+/** Progress on a category's weekly goal: planned minutes (timed tasks) against the goal. */
+export interface GoalProgress {
+  label: Label;
+  minutes: number;
+  goal: number;
+}
+
+/** Each category with a goal, in the given order, with the week's minutes in it (none when it had nothing). */
+export function goalProgress(week: WeekReview, categories: readonly { id: Label; goalMinutes?: number }[]): GoalProgress[] {
+  return categories
+    .filter((c) => c.goalMinutes && c.goalMinutes > 0)
+    .map((c) => ({ label: c.id, goal: c.goalMinutes!, minutes: week.byLabel.find((l) => l.label === c.id)?.minutes ?? 0 }));
+}

@@ -79,3 +79,50 @@ describe('templates on the calendar', () => {
     expect(itemFromTemplate({ name: 'N', title: 'T', description: '', colorId: '9', minutes: 45 }, 'x')).toMatchObject({ title: 'T', minutes: 45 });
   });
 });
+
+describe('scheduled routines', () => {
+  it('keep valid weekdays once each, Monday first', async () => {
+    const { cleanDays } = await import('../src/domain/routines');
+    expect(cleanDays([0, 1, 1, 7, -1, 5, 'x'])).toEqual([1, 5, 0]);
+  });
+
+  it('fill today once, and deleted events stay deleted', async () => {
+    const { Planner } = await import('../src/state/planner');
+    const { loadSettings } = await import('../src/state/settings');
+    localStorage.clear();
+    const p = new Planner({ settings: { ...loadSettings(), mode: 'demo' } });
+    p.setView('week');
+    await p.refresh();
+    const all = [0, 1, 2, 3, 4, 5, 6];
+    p.saveRoutine('Daily', [item('05:15', 'Stretch'), item('05:45', 'Journal')], all);
+    const mine = () => p.get().tasks.filter((t) => t.title === 'Stretch' || t.title === 'Journal');
+    // Today is on screen, so it was filled right away.
+    expect(mine().filter((t) => t.start.toDateString() === new Date().toDateString())).toHaveLength(2);
+    // Deleting them and reloading doesn't bring them back.
+    for (const t of mine()) await p.remove(t.id);
+    await p.refresh();
+    expect(mine().filter((t) => t.start.toDateString() === new Date().toDateString())).toHaveLength(0);
+  });
+});
+
+describe('weekly goals', () => {
+  it('compare each goal category with its planned time', async () => {
+    const { goalProgress, weekReview } = await import('../src/domain/review');
+    const at = (h: number, minutes: number, label?: string): Task => ({
+      id: Math.random().toString(36),
+      title: 't',
+      description: '',
+      start: new Date(2026, 10, 24, h),
+      end: new Date(2026, 10, 24, h, minutes),
+      allDay: false,
+      colorId: '9',
+      done: false,
+      label,
+    });
+    const week = weekReview([at(9, 90, 'health'), at(12, 30, 'health'), at(14, 60, 'work')], new Date(2026, 10, 23), ['work', 'health']);
+    expect(goalProgress(week, [{ id: 'work' }, { id: 'health', goalMinutes: 300 }, { id: 'study', goalMinutes: 120 }])).toEqual([
+      { label: 'health', goal: 300, minutes: 120 },
+      { label: 'study', goal: 120, minutes: 0 },
+    ]);
+  });
+});

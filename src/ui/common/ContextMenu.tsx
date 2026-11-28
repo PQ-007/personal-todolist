@@ -19,6 +19,8 @@ export type MenuEntry =
   | { kind: 'separator' }
   /** A row of small buttons, e.g. a number of days. */
   | { kind: 'chips'; label: string; value?: string; options: { id: string; label: string; title?: string }[]; onSelect: (id: string) => void }
+  /** Small wrapping pills with a color dot each (e.g. categories); clicking the chosen one again unsets it. */
+  | { kind: 'pills'; label: string; value?: string; options: { id: string; label: string; color?: string }[]; onSelect: (id: string) => void }
   /** A row of color swatches; `options` maps an id to its CSS color and accessible name. */
   | { kind: 'swatches'; label: string; value: string; options: { id: string; color: string; color2?: string; name: string }[]; onSelect: (id: string) => void };
 
@@ -123,6 +125,29 @@ export function ContextMenu({ menu, onClose }: { menu: MenuState; onClose: () =>
                   </button>
                 ))}
               </div>
+            </div>
+          );
+        }
+        if (item.kind === 'pills') {
+          return (
+            <div key={i} className="ctxpills" role="group" aria-label={item.label}>
+              {item.options.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={o.id === item.value}
+                  className={'ctxpill' + (o.id === item.value ? ' on' : '')}
+                  style={o.color ? ({ '--pc': o.color } as CSSProperties) : undefined}
+                  onClick={() => {
+                    onClose();
+                    item.onSelect(o.id);
+                  }}
+                >
+                  {o.color && <i className="ctxpill-dot" aria-hidden="true" />}
+                  {o.label}
+                </button>
+              ))}
             </div>
           );
         }

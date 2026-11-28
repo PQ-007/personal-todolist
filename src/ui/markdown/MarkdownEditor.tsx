@@ -9,6 +9,7 @@ import { parseMarkdown } from '../../domain/markdown/parse';
 import { insertTable } from '../../domain/markdown/tables';
 import { t, type MsgKey } from '../../i18n';
 import { Icon, type IconName } from '../common/Icon';
+import { listDrag, slashMenu } from './editorExtras';
 import { livePreview } from './livePreview';
 
 /** The formatting buttons, as icons (their names show as tooltips). */
@@ -53,6 +54,8 @@ export default function MarkdownEditor({ value, onChange }: Props) {
           EditorView.contentAttributes.of({ id: 'm-desc', 'aria-label': t('md.label'), spellcheck: 'false' }),
           placeholder(t('md.placeholder')),
           livePreview,
+          slashMenu,
+          listDrag,
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !u.transactions.some((tr) => tr.annotation(Transaction.remote))) changed.current(u.state.doc.toString());
           }),

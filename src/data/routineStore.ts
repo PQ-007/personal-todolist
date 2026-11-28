@@ -1,5 +1,5 @@
 import { isLabel } from '../domain/labels';
-import type { Routine, RoutineItem } from '../domain/routines';
+import { cleanDays, type Routine, type RoutineItem } from '../domain/routines';
 import { getLang, type Lang } from '../i18n';
 import type { KV } from './demo/demoStore';
 import { exampleTemplates } from './templateExamples';
@@ -7,6 +7,10 @@ import { exampleTemplates } from './templateExamples';
 export type { Routine, RoutineItem };
 
 const KEY = 'planner_routines';
+/** The dates (yyyy-mm-dd) each scheduled routine has filled, so a day is filled once only. */
+const APPLIED_KEY = 'planner_routines_applied';
+/** Dates remembered per routine; older ones can't come round again anyway. */
+const MAX_APPLIED = 60;
 
 /** An id no routine in `list` has (two saved in the same millisecond still differ). */
 const newId = (list: Routine[]) => {
@@ -24,7 +28,8 @@ const clean = (x: unknown): Routine | null => {
   const r = x as Routine;
   if (!r || typeof r !== 'object' || typeof r.id !== 'string' || typeof r.name !== 'string' || !Array.isArray(r.items)) return null;
   const items = r.items.filter(isItem).map((i) => ({ ...i, label: isLabel(i.label) ? i.label : undefined }));
-  return { id: r.id, name: r.name, items: items.sort((a, b) => a.time.localeCompare(b.time)) };
+  const days = cleanDays(r.days);
+  return { id: r.id, name: r.name, items: items.sort((a, b) => a.time.localeCompare(b.time)), ...(days.length ? { days } : {}) };
 };
 
 /** Example routines, made of the example templates, in `lang`. */
@@ -54,6 +59,14 @@ export function createRoutineStore(kv: KV = localStorage, examples: () => Routin
       return Array.isArray(items) ? items.map(clean).filter((r): r is Routine => !!r) : [];
     } catch {
       return [];
+    }
+  };
+  const readApplied = (): Record<string, string[]> => {
+    try {
+      const v: unknown = JSON.parse(kv.getItem(APPLIED_KEY) ?? '{}');
+      return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, string[]>) : {};
+    } catch {
+      return {};
     }
   };
   const save = (items: Routine[]) => {
@@ -86,6 +99,20 @@ export function createRoutineStore(kv: KV = localStorage, examples: () => Routin
       const next = load().filter((x) => x.id !== id);
       save(next);
       return next;
+    },
+    /** Whether scheduled routine `id` has already filled `date` (yyyy-mm-dd). */
+    applied(id: string, date: string): boolean {
+      return readApplied()[id]?.includes(date) ?? false;
+    },
+    /** Records that routine `id` filled `dates` (or had them filled by hand). */
+    markApplied(id: string, dates: string[]) {
+      const all = readApplied();
+      all[id] = [...new Set([...(all[id] ?? []), ...dates])].sort().slice(-MAX_APPLIED);
+      try {
+        kv.setItem(APPLIED_KEY, JSON.stringify(all));
+      } catch {
+        /* storage unavailable */
+      }
     },
   };
 }

@@ -3,7 +3,7 @@ import { StateField, type EditorState, type Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNodeRef } from '@lezer/common';
 import { cellText, parseMarkdown, type Inline } from '../../domain/markdown/parse';
-import { addTableColumn, addTableRow, deleteTableColumn, deleteTableRow, setTableCell } from '../../domain/markdown/tables';
+import { addTableColumn, addTableRow, deleteTableColumn, deleteTableRow, moveTableRow, setTableCell } from '../../domain/markdown/tables';
 import { t } from '../../i18n';
 
 /**
@@ -302,7 +302,7 @@ class TableWidget extends WidgetType {
         } else {
           inlineDom(row.cells[c] ?? [], cell);
           cell.addEventListener('mousedown', (e) => {
-            if ((e.target as Element).closest('a,input,button')) return;
+            if ((e.target as Element).closest('a,input,button,.cm-md-rowgrip')) return;
             e.preventDefault();
             openCell(row.line, c);
           });
@@ -321,6 +321,43 @@ class TableWidget extends WidgetType {
         }
         tr.append(cell);
       });
+      // Moving a row: a grip in its first cell, dragged by mouse or touch onto another row.
+      if (!head) {
+        tr.dataset.line = String(row.line);
+        const grip = document.createElement('span');
+        grip.className = 'cm-md-rowgrip';
+        grip.title = t('md.moveRow');
+        grip.textContent = '⠿';
+        grip.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          grip.setPointerCapture(e.pointerId);
+          tr.classList.add('dragging');
+          let target: { line: number; place: 'before' | 'after' } | null = null;
+          const clear = () => table.querySelectorAll('tr.drop-before,tr.drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after'));
+          const move = (ev: PointerEvent) => {
+            clear();
+            const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('tr[data-line]');
+            if (!over || over === tr || !table.contains(over)) return void (target = null);
+            const r = over.getBoundingClientRect();
+            const place = ev.clientY < r.top + r.height / 2 ? 'before' : 'after';
+            over.classList.add('drop-' + place);
+            target = { line: Number(over.dataset.line), place };
+          };
+          const up = () => {
+            grip.removeEventListener('pointermove', move);
+            grip.removeEventListener('pointerup', up);
+            grip.removeEventListener('pointercancel', up);
+            clear();
+            tr.classList.remove('dragging');
+            if (target) this.write(view, moveTableRow(this.text, row.line, target.line, target.place));
+          };
+          grip.addEventListener('pointermove', move);
+          grip.addEventListener('pointerup', up);
+          grip.addEventListener('pointercancel', up);
+        });
+        tr.firstElementChild?.prepend(grip);
+      }
       // Deleting a row: a button in its last cell, shown on hover (no extra column).
       if (!head) {
         const del = document.createElement('button');

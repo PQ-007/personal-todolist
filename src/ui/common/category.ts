@@ -32,14 +32,22 @@ export const categoryOf = (id: Label | undefined) => findCategory(planner.get().
 export const categoryColor = (c: Category) => colorOf(c.colorId);
 
 /**
- * One menu item per category, checked for `current`. Picking a category brings its color;
+ * The categories as one row of pills in a menu, `current` marked. Picking a category brings its color;
  * picking the checked one takes the task out of it (keeping its color).
  */
 export function categoryItems(current: Label | undefined, apply: (patch: { label?: Label; colorId?: string }) => void): MenuEntry[] {
-  return planner.get().categories.map((c) => ({
-    label: categoryName(c),
-    color: categoryColor(c),
-    checked: current === c.id,
-    onSelect: () => apply(current === c.id ? { label: undefined } : { label: c.id, colorId: c.colorId }),
-  }));
+  const { categories } = planner.get();
+  if (!categories.length) return [];
+  return [
+    {
+      kind: 'pills',
+      label: t('label.field'),
+      value: current,
+      options: categories.map((c) => ({ id: c.id, label: categoryName(c), color: categoryColor(c) })),
+      onSelect: (id) => {
+        const c = categories.find((x) => x.id === id);
+        apply(current === id || !c ? { label: undefined } : { label: id, colorId: c.colorId });
+      },
+    },
+  ];
 }

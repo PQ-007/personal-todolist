@@ -21,7 +21,16 @@ export interface Routine {
   id: string;
   name: string;
   items: RoutineItem[];
+  /** Weekdays it fills by itself (0 Sunday … 6 Saturday, like Date.getDay); unset or empty: only by hand. */
+  days?: number[];
 }
+
+/** How far ahead scheduled routines fill days by themselves: the coming week. */
+export const AUTO_DAYS = 7;
+
+/** Valid weekdays, once each, Monday first (as the week is shown). */
+export const cleanDays = (days: unknown): number[] =>
+  Array.isArray(days) ? [...new Set(days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)) : [];
 
 const startOn = (day: Date, time: string) => {
   const [h, m] = time.split(':').map(Number);

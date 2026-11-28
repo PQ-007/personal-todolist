@@ -19,6 +19,7 @@ import { MonthView } from '../calendar/MonthView';
 import { YearView } from '../calendar/YearView';
 import { PlanPanel } from './PlanPanel';
 import { ReviewDialog } from './ReviewDialog';
+import { WeekGoals } from './WeekGoals';
 import { SettingsDialog } from './SettingsDialog';
 import { TaskModal, type ModalTarget } from '../task/TaskModal';
 import { TaskView } from '../task/TaskView';
@@ -253,7 +254,11 @@ export function App() {
       else if (key === 'y') planner.setView('year');
       else if (key === 's') planner.setStackOpen(!planner.get().stackOpen);
       else if (key === 'r') setReviewOpen(true);
-      else if (key === 'c') create();
+      else if (key === 'c') {
+        // Not typed into the new task's title, which gets focus at once.
+        e.preventDefault();
+        create();
+      }
       else if (key === 'n') {
         e.preventDefault();
         create(undefined, true);
@@ -285,6 +290,7 @@ export function App() {
         <div className={'plan' + (stackOpen ? ' with-panel' : '')}>
           <aside className="side" aria-label={t('day.today')}>
             <MiniCalendar />
+            <WeekGoals />
             <FocusView compact onEdit={edit} onMenu={setMenu} onTaskMenu={openTaskMenu} onAdd={(day) => create(defaultStart(day))} />
           </aside>
           <main>

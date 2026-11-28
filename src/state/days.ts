@@ -61,6 +61,11 @@ export class DayLoader {
     this.peeks.clear();
   }
 
+  /** Whether the tasks shown are the days on screen (loaded, or from the offline copy). */
+  showsRange(): boolean {
+    return !!this.shownRange && sameRange(this.shownRange, this.state.get().range);
+  }
+
   /** A change was made here: overview lookups may be out of date. */
   changed() {
     this.peeks.clear();
