@@ -20,9 +20,14 @@ import type { TaskSync } from './taskSync';
  *
  * These changes need Google (they aren't kept in the outbox), so they're refused offline.
  */
+/** A series shown again within this long isn't fetched again in the background. */
+const SERIES_FRESH_MS = 5 * 60_000;
+
 export class SeriesSync {
   /** Series as last fetched, or as a change being saved will leave them: what previews are made from. */
   private cache = new Map<string, Task>();
+  /** When each series was last fetched, so showing one doesn't ask Google every time. */
+  private fetchedAt = new Map<string, number>();
   /** Series changes are saved one at a time, each after the reload that follows the one before. */
   private chain: Promise<void> = Promise.resolve();
   /** How each series change being saved changes the days on screen, kept on top of reloads until saved. */
@@ -67,7 +72,9 @@ export class SeriesSync {
     if (id.startsWith('tmp-')) return cached ?? null;
     if (cached) {
       // Not while a change is being saved: the server still has the series as it was.
-      if (!this.views.size) void this.fetch(id).catch(() => {});
+      // Refreshed in the background at most every few minutes.
+      const age = Date.now() - (this.fetchedAt.get(id) ?? 0);
+      if (!this.views.size && age > SERIES_FRESH_MS) void this.fetch(id).catch(() => {});
       return cached;
     }
     try {
@@ -81,6 +88,7 @@ export class SeriesSync {
   private async fetch(id: string): Promise<Task> {
     const series = await this.host.store().getSeries(this.ids.real(id));
     this.cache.set(series.id, series);
+    this.fetchedAt.set(series.id, Date.now());
     return series;
   }
 

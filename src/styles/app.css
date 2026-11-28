@@ -1,30 +1,30 @@
 /* ==========================================================================
-   Tokens: neutral surfaces, one accent, quiet lines. Light theme mirrors dark.
+   Tokens: black and white. Neutral grays without a tint, white as the accent in the dark theme
+   and black in the light one; the only colors are the tasks' own (and red for danger).
    ========================================================================== */
 :root{
-  --bg:#101114; --panel:#16171b; --panel2:#1e2026; --hover:#24262d;
-  --line:#24262c; --line2:#30333b;
-  --text:#e8e9ec; --muted:#8f949f; --faint:#5f646f;
-  --accent:#7c9dff; --on-accent:#0b0f1a; --danger:#ff6b6b; --ok:#4fc38a;
+  --bg:#0a0a0a; --panel:#121212; --panel2:#1a1a1a; --hover:#202020;
+  --line:#1f1f1f; --line2:#2e2e2e;
+  --text:#f2f2f2; --muted:#9b9b9b; --faint:#5e5e5e;
+  --accent:#f5f5f5; --on-accent:#0a0a0a; --danger:#ff6b6b; --ok:#4fc38a;
   --work:#7aa2ff; --personal:#f08fb8;
   --r-sm:6px; --r:10px; --r-lg:14px;
   --pop:0 18px 48px rgba(0,0,0,.45),0 0 0 1px var(--line2);
   /* sidebars, weekend/odd-cell shading, dialog backdrop */
-  --side:var(--bg); --shade:color-mix(in srgb,var(--panel) 55%,transparent); --backdrop:rgba(6,8,14,.55);
+  --side:var(--bg); --shade:color-mix(in srgb,var(--panel) 55%,transparent); --backdrop:rgba(0,0,0,.6);
   --hpx:56px;
   --font:system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;
   --mono:ui-monospace,"SF Mono",Consolas,"Noto Sans Mono CJK JP",monospace;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#ffffff; --panel:#ffffff; --panel2:#f1f2f4; --hover:#eceef1;
-  --line:#e6e7eb; --line2:#d5d8de;
-  --text:#16181d; --muted:#5a606b; --faint:#878d98;
-  --side:#f6f7f9; --shade:#f8f9fb; --backdrop:rgba(28,32,44,.28);
-  /* deep periwinkle: same hue family as the dark accent, 5.5:1 on white, 5.1:1 on the sidebars */
-  --accent:#4a5fd1; --on-accent:#fff; --danger:#d03b3b; --ok:#1f9d5c;
+  --bg:#ffffff; --panel:#ffffff; --panel2:#f3f3f3; --hover:#ededed;
+  --line:#e8e8e8; --line2:#d4d4d4;
+  --text:#111111; --muted:#5c5c5c; --faint:#8c8c8c;
+  --side:#fafafa; --shade:#f7f7f7; --backdrop:rgba(0,0,0,.28);
+  --accent:#111111; --on-accent:#fff; --danger:#d03b3b; --ok:#1f9d5c;
   --work:#2f5fd6; --personal:#c0457a;
-  --pop:0 18px 48px rgba(20,24,40,.16),0 0 0 1px var(--line2);
+  --pop:0 18px 48px rgba(0,0,0,.14),0 0 0 1px var(--line2);
   color-scheme:light;
 }
 
@@ -49,7 +49,7 @@ kbd{font:500 11px/1 var(--font);color:var(--faint);border:1px solid var(--line2)
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;border:1px solid var(--line2);background:var(--panel);border-radius:8px;padding:0 12px;font-weight:500;font-size:13px;white-space:nowrap}
 .btn:hover{background:var(--hover)}
 .btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent);font-weight:600}
-.btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,var(--text))}
+.btn.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--bg))}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .btn.ghost:hover{color:var(--text);background:var(--hover)}
 .btn.danger{color:var(--danger)}
@@ -237,14 +237,17 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .planpanel{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--side);overflow:hidden}
 .planpanel .stack{border-top:0}
 .pp-tabs{padding:6px var(--gutter) 0;flex:none}
+.pp-tabs .tab{flex:1;min-width:0;padding:7px 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* templates and routines */
 .lib{flex:1;min-height:0;overflow:auto;padding:4px var(--gutter) 24px;display:flex;flex-direction:column;gap:18px}
 .lib-sec h2{margin:10px 0 8px;font-size:13px;font-weight:600}
 .lib-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-.lib-tpl{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px 8px 6px;border-radius:8px;cursor:grab;user-select:none;
+.lib-tpl{display:grid;grid-template-columns:12px minmax(0,1fr) auto 26px;align-items:center;gap:8px;padding:4px 2px 4px 6px;min-height:38px;border-radius:8px;cursor:grab;user-select:none;
   background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 10%,var(--panel)),var(--panel) 75%)}
 .lib-tpl:hover{background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 18%,var(--panel)),var(--hover) 75%)}
 .lib-tpl.dragging{opacity:.45}
+.lib-tpl-more{width:26px;height:26px;opacity:.5}
+.lib-tpl:hover .lib-tpl-more,.lib-tpl-more:focus-visible{opacity:1}
 .lib-tpl:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .lib-grip{display:grid;place-items:center;color:var(--faint)}
 .lib-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:500}
@@ -255,7 +258,10 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .lib-rt{padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .lib-rt + .lib-rt{margin-top:6px}
 .lib-rt-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.lib-rt-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600}
+.lib-rt-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600;text-align:left;border:0;background:none;color:var(--text);padding:2px 4px;margin-left:-4px;border-radius:5px}
+.lib-rt-name:hover{background:var(--hover)}
+.lib-sec-head{display:flex;align-items:center;justify-content:space-between}
+.lib-sec-head .iconbtn{width:28px;height:28px;margin-right:-6px}
 .lib-rt-head .iconbtn{width:26px;height:26px;margin-right:-4px}
 .lib-rt-items,.rt-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 .lib-rt-items li,.rt-items li{display:grid;grid-template-columns:3px 3.2em minmax(0,1fr);align-items:center;gap:8px}
@@ -270,6 +276,19 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .rt-items{padding:0 24px;max-height:50vh;overflow:auto}
 .rt-items li{grid-template-columns:3px 3.2em minmax(0,1fr) auto 28px;padding:4px 0}
 .rt-items .iconbtn{width:28px;height:28px}
+.rt-edit li{grid-template-columns:22px minmax(6.4em,8.6em) minmax(0,1fr) auto 28px;gap:6px}
+.rt-edit li::before{display:none}
+.rt-look{width:18px;height:18px;margin:auto;border-radius:50%;border:0;padding:0;background:var(--c);box-shadow:0 0 0 2px var(--panel),0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent)}
+.rt-edit input,.rt-edit select{height:30px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;padding:0 6px;min-width:0}
+.rt-edit input:focus,.rt-edit select:focus{outline:0;border-color:var(--accent)}
+.rt-edit input[aria-invalid=true]{border-color:color-mix(in srgb,var(--danger) 60%,var(--line))}
+.rt-time{font-variant-numeric:tabular-nums}
+.rt-title{position:relative;display:flex;align-items:center;min-width:0}
+.rt-title input{flex:1;width:100%}
+.rt-title .lbl{position:absolute;right:8px}
+.rt-empty{margin:0;padding:4px 24px;color:var(--muted);font-size:13px}
+.rt-add{padding:8px 20px 0}
+.rt-del{margin-right:auto}
 
 /* mini calendar */
 .mini{padding:14px 12px 12px}
@@ -279,21 +298,23 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .mini-grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
 .mini-dow{font-size:11px;font-weight:500;color:var(--faint);text-align:center;padding:0 0 6px}
 /* Each day is a 30px circle centered in its column; the band for the days on screen runs behind. */
-.mini-day{position:relative;height:32px;border:0;background:transparent;padding:0;display:grid;place-items:center;font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
-.mini-day span{position:relative;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;transition:background .1s}
+.mini-day{position:relative;height:34px;border:0;background:transparent;padding:0;display:grid;place-items:center;font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums}
+.mini-day span{position:relative;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;transition:background .1s}
 .mini-day:hover span{background:var(--hover)}
 .mini-day.weekend{color:var(--muted)}
 .mini-day.out{color:var(--faint);opacity:.7}
 .mini-day.shown::before{content:"";position:absolute;inset:1px 0;background:color-mix(in srgb,var(--accent) 13%,transparent)}
 /* The band's ends are centred on the first and last circles, so both caps hug them equally. */
-.mini-day.shown.first::before{left:calc(50% - 15px);border-radius:15px 0 0 15px}
-.mini-day.shown.last::before{right:calc(50% - 15px);border-radius:0 15px 15px 0}
-.mini-day.shown.first.last::before{border-radius:15px}
+.mini-day.shown.first::before{left:calc(50% - 17px);border-radius:17px 0 0 17px}
+.mini-day.shown.last::before{right:calc(50% - 17px);border-radius:0 17px 17px 0}
+.mini-day.shown.first.last::before{border-radius:17px}
 /* a dot under the number marks a day with tasks */
 /* A day with tasks is ringed by arcs, one per task in its color (see calendar/rings.tsx). */
-.ring{position:absolute;inset:-3px;border-radius:50%;background:var(--ring);pointer-events:none;
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
-.mini-day.out .ring{opacity:.6}
+/* Rings stack outward from the date: ring k sits k steps out (--rw thick, --rstep apart). */
+.ring{--rw:1.5px;--rstep:2.5px;position:absolute;inset:calc(-1px - var(--k,0) * var(--rstep));border-radius:50%;background:var(--ring);pointer-events:none;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--rw) - .5px),#000 calc(100% - var(--rw)));mask:radial-gradient(farthest-side,transparent calc(100% - var(--rw) - .5px),#000 calc(100% - var(--rw)))}
+/* Kept quiet: past days fade so today and what's ahead stand out. */
+.mini-day.past .ring{opacity:.35}
 .mini-day.sel span{color:var(--text);font-weight:600;background:var(--line2)}
 .mini-day.today span{background:var(--accent);color:var(--on-accent);font-weight:600}
 
@@ -406,6 +427,8 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 /* year: twelve small months */
 .year{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:22px 30px;padding:20px 24px 32px;align-content:start}
 .yr-month{min-width:0}
+.year .mini-day{height:34px}
+.year .ring{--rstep:2.5px}
 .yr-name{display:flex;align-items:baseline;gap:8px;width:100%;margin:0 0 6px;padding:4px 6px;border:0;border-radius:6px;background:none;color:var(--text);font-size:14px;font-weight:600;text-align:left}
 .yr-name:hover{background:var(--hover)}
 .yr-name small{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--faint)}
@@ -540,6 +563,7 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .md-table tbody tr[draggable=true]{cursor:grab}
 .md-table tbody tr:hover{background:var(--hover)}
 .md-table tr.dragging{opacity:.4}
+.md-table tr.done td:not(.md-checkcell,.md-gripcol,.md-actcol){text-decoration:line-through;color:var(--muted)}
 .md-table tr.drop-before td{box-shadow:inset 0 2px 0 var(--accent)}
 .md-table tr.drop-after td{box-shadow:inset 0 -2px 0 var(--accent)}
 .md-table .md-gripcol,.md-table .md-actcol{width:24px;padding:0;text-align:center}
@@ -593,7 +617,18 @@ dialog.tview{width:min(1040px,94vw);min-height:min(600px,86vh);max-height:90vh;o
 
 /* settings */
 dialog.settings{width:min(560px,94vw)}
-dialog.rtdialog{width:min(440px,94vw)}
+dialog.rtdialog{width:min(560px,96vw)}
+dialog.tpldialog{width:min(720px,96vw)}
+.tpl-body{display:flex;flex-direction:column;gap:12px;padding:8px 24px 4px;overflow:auto;min-height:0}
+.tpl{min-height:0;max-height:90vh}
+.tpl-row{display:flex;align-items:flex-end;gap:12px}
+.tpl-row .rt-look{flex:none;width:22px;height:22px;margin:0 0 9px}
+.tpl-row .lbl{margin-bottom:10px}
+.tpl-name,.tpl-title{flex:1;min-width:0}
+.tpl .st-field input,.tpl .st-field select{font-family:var(--font);font-size:14px}
+.tpl .st-field select{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;color:var(--text);height:37px}
+.tpl-len{flex:none;width:9.5em}
+.tpl .mbody{min-height:180px}
 .st{display:flex;flex-direction:column;min-height:0}
 .st-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 4px 24px}
 .st-head h2{margin:0;font-size:18px;font-weight:600}
@@ -781,7 +816,7 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
    faint pastels), and a hairline plus soft shadow so white cards stand off the grey sidebars.
    ========================================================================== */
 :root[data-theme="light"] .card,:root[data-theme="light"] .chip,:root[data-theme="light"] .mchip.allday,:root[data-theme="light"] .f-allday li{
-  background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,#fff),color-mix(in srgb,var(--c2,var(--c)) 12%,#fff));color:color-mix(in srgb,var(--c) 42%,#16181d)}
+  background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,#fff),color-mix(in srgb,var(--c2,var(--c)) 12%,#fff));color:color-mix(in srgb,var(--c) 42%,#111111)}
 :root[data-theme="light"] .card:hover,:root[data-theme="light"] .chip:hover{background:linear-gradient(120deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c2,var(--c)) 18%,#fff))}
 :root[data-theme="light"] .spine{background:color-mix(in srgb,var(--c) 40%,transparent)}
 :root[data-theme="light"] .card.isdone,:root[data-theme="light"] .chip.done{opacity:1;filter:none;background:#fff;color:var(--faint);box-shadow:inset 0 0 0 1px var(--line)}
@@ -789,8 +824,8 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
 :root[data-theme="light"] .card.isdone .spine i{background:var(--line2)}
 :root[data-theme="light"] .card.isdone:hover{background:var(--shade)}
 :root[data-theme="light"] .f-card,:root[data-theme="light"] .scard{
-  box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(20,24,40,.05)}
-:root[data-theme="light"] .mode.on{box-shadow:0 1px 2px rgba(20,24,40,.12),0 0 0 1px var(--line2)}
+  box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.05)}
+:root[data-theme="light"] .mode.on{box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px var(--line2)}
 :root[data-theme="light"] .tv-head{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,#fff),color-mix(in srgb,var(--c2,var(--c)) 7%,#fff) 55%,#fff)}
 
 /* ==========================================================================

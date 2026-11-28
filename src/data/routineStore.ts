@@ -7,6 +7,13 @@ import { exampleTemplates } from './templateExamples';
 export type { Routine, RoutineItem };
 
 const KEY = 'planner_routines';
+
+/** An id no routine in `list` has (two saved in the same millisecond still differ). */
+const newId = (list: Routine[]) => {
+  let n = Date.now();
+  while (list.some((r) => r.id === `rt-${n.toString(36)}`)) n++;
+  return `rt-${n.toString(36)}`;
+};
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const isItem = (x: unknown): x is RoutineItem => {
@@ -63,7 +70,15 @@ export function createRoutineStore(kv: KV = localStorage, examples: () => Routin
       const same = (x: Routine) => x.name.trim().toLocaleLowerCase() === r.name.trim().toLocaleLowerCase();
       const list = load();
       const old = list.find(same);
-      const next = [...list.filter((x) => !same(x)), clean({ ...r, id: old?.id ?? `rt-${Date.now().toString(36)}` })!];
+      const next = [...list.filter((x) => !same(x)), clean({ ...r, id: old?.id ?? newId(list) })!];
+      save(next);
+      return next;
+    },
+    /** Saves changes to the routine with `r.id`, keeping its place in the list (adds it if it's gone). */
+    update(r: Routine): Routine[] {
+      const list = load();
+      const fixed = clean(r)!;
+      const next = list.some((x) => x.id === r.id) ? list.map((x) => (x.id === r.id ? fixed : x)) : [...list, fixed];
       save(next);
       return next;
     },

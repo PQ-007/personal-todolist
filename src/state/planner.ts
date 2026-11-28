@@ -28,6 +28,9 @@ export type { Auth } from './days';
 export type { Mode, PlannerState } from './plannerState';
 export type { SeriesEdit, SyncState, ToastAction } from './sync';
 
+/** Coming back to the tab reloads the days on screen only if they were loaded longer ago than this. */
+const TAB_FRESH_MS = 60_000;
+
 /** What a planner is built with; each defaults to the real thing. */
 export interface PlannerDeps {
   /** The task store for these settings (default: their Google calendar, or the demo calendar). */
@@ -97,7 +100,10 @@ export class Planner {
       store: () => this.store,
       google: () => this.google,
       tasks: () => this.state.tasks,
-      setTasks: (tasks) => this.set({ tasks }),
+      setTasks: (tasks) => {
+        this.days.changed();
+        this.set({ tasks });
+      },
       range: () => this.state.range,
       withUnsent: (tasks) => this.sync.overlay(tasks),
       sync: () => this.state.sync,
@@ -197,7 +203,8 @@ export class Planner {
   /** Leaving the tab keeps the offline copy current; coming back shows changes made elsewhere meanwhile. */
   private onVisibility() {
     if (document.visibilityState === 'hidden') return this.days.leaving();
-    if (!this.state.needAuth) void this.refresh();
+    // Back within a minute of loading: nothing to ask Google yet.
+    if (!this.state.needAuth) void this.days.refreshIfStale(TAB_FRESH_MS);
   }
 
   /* ---------- navigation ---------- */
@@ -212,7 +219,8 @@ export class Planner {
     if (moved) this.days.leaving();
     if (patch.view || patch.span) saveView({ view: next.view, span: next.span });
     this.set({ ...next, range });
-    if (moved) void this.refresh();
+    // Days seen a moment ago show from the offline copy rather than asking Google again.
+    if (moved) void this.days.refreshIfStale();
   }
 
   /** Shows the day `task` is on, resolving once it's loaded (so the task can be opened). */
@@ -447,6 +455,10 @@ export class Planner {
   addTemplate(template: Omit<Template, 'id'>) {
     this.library.addTemplate(template);
   }
+  /** Saves changes to template `id`, or a new template when there is none. */
+  saveTemplate(template: Omit<Template, 'id'>, id?: string) {
+    this.library.saveTemplate(template, id);
+  }
   removeTemplate(id: string) {
     this.library.removeTemplate(id);
   }
@@ -464,8 +476,9 @@ export class Planner {
   placeTemplateOn(tpl: Template, day: Date): Promise<void> {
     return this.library.placeTemplateOn(tpl, day);
   }
-  saveRoutine(name: string, items: RoutineItem[]) {
-    this.library.saveRoutine(name, items);
+  /** Saves changes to routine `id`, or a new routine when there is none. */
+  saveRoutine(name: string, items: RoutineItem[], id?: string) {
+    this.library.saveRoutine(name, items, id);
   }
   removeRoutine(id: string) {
     this.library.removeRoutine(id);

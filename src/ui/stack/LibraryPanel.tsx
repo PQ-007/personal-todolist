@@ -7,17 +7,21 @@ import type { MenuState } from '../common/ContextMenu';
 import { STACK_MIME, stackDrag } from '../common/dnd';
 import { Icon } from '../common/Icon';
 import { RoutineDialog } from './RoutineDialog';
+import { TemplateDialog } from './TemplateDialog';
 
 const dayName = (d: Date) => fmtDate(d, { month: 'short', day: 'numeric', weekday: 'short' });
 
 /**
- * Templates and routines, beside the calendar. A template is dragged onto the calendar (or
- * added to the selected day from its menu); a routine is applied to the selected day, and the
+ * Templates or routines (`show`), beside the calendar. A template is dragged onto the calendar (or
+ * added to the selected day from its menu) and opens its editor when clicked; a routine is applied to the selected day, and the
  * selected day can be saved as a new routine.
  */
-export function LibraryPanel({ onMenu }: { onMenu: (menu: MenuState) => void }) {
+export function LibraryPanel({ show, onMenu }: { show: 'templates' | 'routines'; onMenu: (menu: MenuState) => void }) {
   const { templates, routines, day } = usePlanner();
-  const [saving, setSaving] = useState<RoutineItem[] | null>(null);
+  /** The routine dialog: editing a routine, or a new one (from the selected day's events, or empty). */
+  const [editing, setEditing] = useState<{ routine?: Routine; items?: RoutineItem[] } | null>(null);
+  /** The template dialog: editing a template, or a new one (`{}`). */
+  const [tplEditing, setTplEditing] = useState<{ template?: Template } | null>(null);
   const when = dayName(day);
 
   /** A menu at the pointer, or under the element when opened from the keyboard. */
@@ -31,12 +35,14 @@ export function LibraryPanel({ onMenu }: { onMenu: (menu: MenuState) => void }) 
   const templateMenu = (e: MouseEvent | KeyboardEvent, tpl: Template) =>
     menuAt(e, tpl.name, [
       { label: t('tpl.addTo', { day: when }), icon: 'plus', onSelect: () => void planner.placeTemplateOn(tpl, day) },
+      { label: t('tpl.edit'), icon: 'edit', onSelect: () => setTplEditing({ template: tpl }) },
       { kind: 'separator' },
       { label: t('menu.delete'), icon: 'trash', danger: true, onSelect: () => planner.removeTemplate(tpl.id) },
     ]);
   const routineMenu = (e: MouseEvent | KeyboardEvent, r: Routine) =>
     menuAt(e, r.name, [
       { label: t('routine.apply', { day: when }), icon: 'plus', onSelect: () => void planner.applyRoutine(r, day) },
+      { label: t('routine.edit'), icon: 'edit', onSelect: () => setEditing({ routine: r }) },
       { kind: 'separator' },
       { label: t('routine.delete'), icon: 'trash', danger: true, onSelect: () => planner.removeRoutine(r.id) },
     ]);
@@ -45,13 +51,19 @@ export function LibraryPanel({ onMenu }: { onMenu: (menu: MenuState) => void }) 
     const items = await planner.routineItemsFrom(day);
     if (!items) return;
     if (!items.length) planner.toast(t('routine.nothing', { day: when }));
-    else setSaving(items);
+    else setEditing({ items });
   };
 
   return (
     <div className="lib">
+      {show === 'templates' && (
       <section className="lib-sec" aria-labelledby="lib-tpl-h">
-        <h2 id="lib-tpl-h">{t('tpl.title')}</h2>
+        <div className="lib-sec-head">
+          <h2 id="lib-tpl-h">{t('tpl.title')}</h2>
+          <button type="button" className="iconbtn" aria-label={t('tpl.new')} title={t('tpl.new')} onClick={() => setTplEditing({})}>
+            <Icon name="plus" size={16} />
+          </button>
+        </div>
         {templates.length ? (
           <ul className="lib-list">
             {templates.map((tpl) => (
@@ -75,10 +87,14 @@ export function LibraryPanel({ onMenu }: { onMenu: (menu: MenuState) => void }) 
                   stackDrag.template = null;
                   e.currentTarget.classList.remove('dragging');
                 }}
-                onClick={(e) => templateMenu(e, tpl)}
+                onClick={() => setTplEditing({ template: tpl })}
                 onContextMenu={(e) => templateMenu(e, tpl)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') templateMenu(e, tpl);
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setTplEditing({ template: tpl });
+                  }
                 }}
               >
                 <span className="lib-grip" aria-hidden="true">
@@ -86,6 +102,9 @@ export function LibraryPanel({ onMenu }: { onMenu: (menu: MenuState) => void }) 
                 </span>
                 <span className="lib-name">{tpl.name}</span>
                 {tpl.minutes ? <span className="lib-len">{fmtDuration(tpl.minutes)}</span> : null}
+                <button type="button" className="iconbtn lib-tpl-more" aria-label={t('more.menu')} title={t('more.menu')} onClick={(e) => templateMenu(e, tpl)}>
+                  <Icon name="more" size={16} />
+                </button>
               </li>
             ))}
           </ul>
@@ -98,15 +117,24 @@ export function LibraryPanel({ onMenu }: { onMenu: (menu: MenuState) => void }) 
           </button>
         )}
       </section>
+      )}
 
+      {show === 'routines' && (
       <section className="lib-sec" aria-labelledby="lib-rt-h">
-        <h2 id="lib-rt-h">{t('routine.title')}</h2>
+        <div className="lib-sec-head">
+          <h2 id="lib-rt-h">{t('routine.title')}</h2>
+          <button type="button" className="iconbtn" aria-label={t('routine.newEmpty')} title={t('routine.newEmpty')} onClick={() => setEditing({})}>
+            <Icon name="plus" size={16} />
+          </button>
+        </div>
         <p className="lib-hint">{t('routine.hint')}</p>
         <ul className="lib-list">
           {routines.map((r) => (
             <li key={r.id} className="lib-rt" onContextMenu={(e) => routineMenu(e, r)}>
               <div className="lib-rt-head">
-                <b>{r.name}</b>
+                <button type="button" className="lib-rt-name" title={t('routine.edit')} onClick={() => setEditing({ routine: r })}>
+                  {r.name}
+                </button>
                 <span className="lib-len">{t('routine.events', { n: r.items.length })}</span>
                 <button type="button" className="iconbtn" aria-label={t('more.menu')} title={t('more.menu')} onClick={(e) => routineMenu(e, r)}>
                   <Icon name="more" size={16} />
@@ -132,7 +160,9 @@ export function LibraryPanel({ onMenu }: { onMenu: (menu: MenuState) => void }) 
           {t('routine.saveDay', { day: when })}
         </button>
       </section>
-      {saving && <RoutineDialog items={saving} onClose={() => setSaving(null)} />}
+      )}
+      {tplEditing && <TemplateDialog key={tplEditing.template?.id ?? 'new'} template={tplEditing.template} onClose={() => setTplEditing(null)} />}
+      {editing && <RoutineDialog key={editing.routine?.id ?? 'new'} routine={editing.routine} items={editing.items} onClose={() => setEditing(null)} />}
     </div>
   );
 }

@@ -67,7 +67,8 @@ export function YearView() {
                       (d.getDay() % 6 === 0 ? ' weekend' : '') +
                       (sameDay(d, today) ? ' today' : '') +
                       (sameDay(d, day) ? ' sel' : '') +
-                      (dayTasks ? ' busy' : '')
+                      (dayTasks ? ' busy' : '') +
+                      (d < today ? ' past' : '')
                     }
                     aria-label={dayTasks ? `${label}, ${t('year.tasks', { n: dayTasks.length })}` : label}
                     title={dayTasks?.map((x) => x.title).join('\n')}
@@ -80,7 +81,7 @@ export function YearView() {
                   >
                     <span>
                       {d.getDate()}
-                      <DayRing tasks={dayTasks} />
+                      <DayRing tasks={dayTasks} max={2} />
                     </span>
                   </button>
                 );

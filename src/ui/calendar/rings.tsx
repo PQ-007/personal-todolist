@@ -18,23 +18,17 @@ export function tasksByDay(tasks: Task[], from: Date, to: Date): Map<string, Tas
   return out;
 }
 
-/** At most this many arcs; more tasks share the last ones' space. */
-const MAX_ARCS = 8;
-/** The gap between arcs, in degrees. */
+/** The gap between arcs sharing a ring, in degrees. */
 const GAP = 14;
 
 /**
- * The conic gradient of a day's ring: one arc per task in its color, in start order from the
- * top, clockwise. Finished tasks are drawn faint, so a day's ring fills in as work gets done.
+ * The conic gradient of one ring: one arc per task in its color, from the top, clockwise
+ * (a single task fills the ring). Finished tasks are drawn faint.
  */
 export function ringGradient(tasks: Task[]): string {
-  const arcs = tasks.slice(0, MAX_ARCS);
-  if (arcs.length === 1) {
-    const t = arcs[0]!;
-    return `conic-gradient(${arcColor(t)} 0 360deg)`;
-  }
-  const step = 360 / arcs.length;
-  const stops = arcs.flatMap((t, i) => {
+  if (tasks.length === 1) return `conic-gradient(${arcColor(tasks[0]!)} 0 360deg)`;
+  const step = 360 / tasks.length;
+  const stops = tasks.flatMap((t, i) => {
     const a = i * step + GAP / 2;
     const b = (i + 1) * step - GAP / 2;
     return [`transparent ${i * step}deg ${a}deg`, `${arcColor(t)} ${a}deg ${b}deg`, `transparent ${b}deg ${(i + 1) * step}deg`];
@@ -44,8 +38,19 @@ export function ringGradient(tasks: Task[]): string {
 
 const arcColor = (t: Task) => (t.done ? `color-mix(in srgb,${colorOf(t.colorId)} 35%,transparent)` : colorOf(t.colorId));
 
-/** A ring of colored arcs around a date, one per task (see `ringGradient`). Nothing for a free day. */
-export function DayRing({ tasks }: { tasks: Task[] | undefined }) {
+/**
+ * The rings of a day: one full ring per task in its color, stacked outward from the date in
+ * start order. With more tasks than `max` rings, the outermost ring is shared by the rest,
+ * one arc each. Nothing for a free day.
+ */
+export function DayRing({ tasks, max = 2 }: { tasks: Task[] | undefined; max?: number }) {
   if (!tasks?.length) return null;
-  return <i className="ring" aria-hidden="true" style={{ '--ring': ringGradient(tasks) } as CSSProperties} />;
+  const rings = tasks.length <= max ? tasks.map((t) => [t]) : [...tasks.slice(0, max - 1).map((t) => [t]), tasks.slice(max - 1)];
+  return (
+    <>
+      {rings.map((ring, k) => (
+        <i key={k} className="ring" aria-hidden="true" style={{ '--ring': ringGradient(ring), '--k': k } as CSSProperties} />
+      ))}
+    </>
+  );
 }

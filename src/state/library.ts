@@ -30,8 +30,20 @@ export class Library {
   addTemplate(template: Omit<Template, 'id'>) {
     this.state.set({ templates: templateStore.add(template) });
   }
+  /** Saves changes to template `id`, or a new template when there is none. */
+  saveTemplate(template: Omit<Template, 'id'>, id?: string) {
+    this.state.set({ templates: id ? templateStore.update({ ...template, id }) : templateStore.add(template) });
+    this.state.toast(tr('tpl.saved', { name: template.name }));
+  }
+  /** Deletes a template; undo puts it back. */
   removeTemplate(id: string) {
+    const gone = this.state.get().templates.find((x) => x.id === id);
+    if (!gone) return;
     this.state.set({ templates: templateStore.remove(id) });
+    this.state.toast(tr('toast.deleted', { title: gone.name }), {
+      label: tr('toast.undo'),
+      run: () => this.state.set({ templates: templateStore.update(gone) }),
+    });
   }
   missingExamples = () => templateStore.missingExamples().length;
   addExamples() {
@@ -60,13 +72,26 @@ export class Library {
 
   /* ---------- routines ---------- */
 
-  /** Saves a routine (replacing one with the same name). */
-  saveRoutine(name: string, items: RoutineItem[]) {
-    this.state.set({ routines: routineStore.add({ name, items }) });
+  /** Saves a routine: changes to routine `id`, or a new one (replacing one with the same name). */
+  saveRoutine(name: string, items: RoutineItem[], id?: string) {
+    this.state.set({ routines: id ? routineStore.update({ id, name, items }) : routineStore.add({ name, items }) });
     this.state.toast(tr('routine.saved', { name }));
   }
+  /** Deletes a routine; undo puts it back where it was. */
   removeRoutine(id: string) {
+    const list = this.state.get().routines;
+    const gone = list.find((r) => r.id === id);
+    if (!gone) return;
     this.state.set({ routines: routineStore.remove(id) });
+    this.state.toast(tr('toast.deleted', { title: gone.name }), {
+      label: tr('toast.undo'),
+      run: () => {
+        routineStore.update(gone);
+        // Back in its old place.
+        const order = list.map((r) => r.id);
+        this.state.set({ routines: routineStore.load().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) });
+      },
+    });
   }
 
   /** The events a routine made from `day` would have (its timed tasks). */

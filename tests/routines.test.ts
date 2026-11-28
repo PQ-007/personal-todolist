@@ -61,6 +61,18 @@ describe('routines', () => {
   });
 });
 
+describe('editing routines', () => {
+  it('saves changes in place, renames, and re-sorts events by time', () => {
+    localStorage.clear();
+    const store = createRoutineStore(localStorage);
+    store.add({ name: 'A', items: [item('09:00', 'x')] });
+    const [b] = store.add({ name: 'B', items: [item('09:00', 'y')] }).slice(-1);
+    const list = store.update({ ...b!, name: 'B2', items: [item('18:00', 'late'), item('07:00', 'early')] });
+    expect(list.map((r) => r.name)).toEqual(['A', 'B2']);
+    expect(list[1]!.items.map((i) => i.title)).toEqual(['early', 'late']);
+  });
+});
+
 describe('templates on the calendar', () => {
   it('last an hour unless they say', () => {
     expect(itemFromTemplate({ name: 'N', title: '', description: '', colorId: '9' }, 'x')).toMatchObject({ title: 'N', minutes: 60 });

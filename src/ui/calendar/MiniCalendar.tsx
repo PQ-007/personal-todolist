@@ -37,9 +37,10 @@ export function MiniCalendar() {
     return () => {
       live = false;
     };
-    // `key` covers the grid and the data source; `tasks` refetches after edits.
+    // One lookup per month browsed (`key` covers the grid and the data source). Days on screen
+    // use the live tasks, so edits show at once without asking Google again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, tasks]);
+  }, [key]);
 
   const cells = rangeDays(grid);
   const shownEnd = addDays(range.from, range.days);
@@ -86,7 +87,8 @@ export function MiniCalendar() {
                 (inShown && !shown(addDays(d, 1)) ? ' last' : '') +
                 (sameDay(d, today) ? ' today' : '') +
                 (sameDay(d, day) ? ' sel' : '') +
-                (dayTasks ? ' busy' : '')
+                (dayTasks ? ' busy' : '') +
+                (d < today ? ' past' : '')
               }
               aria-label={dayTasks ? `${label}, ${t('year.tasks', { n: dayTasks.length })}` : label}
               aria-current={sameDay(d, today) ? 'date' : undefined}
@@ -95,7 +97,7 @@ export function MiniCalendar() {
             >
               <span>
                 {d.getDate()}
-                <DayRing tasks={dayTasks} />
+                {d.getMonth() === month.getMonth() && <DayRing tasks={dayTasks} max={2} />}
               </span>
             </button>
           );

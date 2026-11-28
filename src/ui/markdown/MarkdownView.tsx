@@ -250,8 +250,10 @@ export function MarkdownView({ source, onToggle, onMove, onEdit }: Props) {
           <tbody>
             {b.rows.map((row, i) => {
               const s = sorting ? sortable(row.line, group, b.rows[i - 1]?.line ?? null, b.rows[i + 1]?.line ?? null) : null;
+              // A row with a ticked checkbox cell is done, and crossed out like a done checklist item.
+              const done = row.raw.some((r) => /^\[[xX]\]$/.test(r));
               return (
-                <tr key={row.line} className={s?.className.trim() || undefined} {...s?.props}>
+                <tr key={row.line} className={((done ? 'done ' : '') + (s?.className ?? '')).trim() || undefined} {...s?.props}>
                   {s && <td className="md-gripcol">{s.handle}</td>}
                   {row.raw.map((_, c) => cell(row, c, false))}
                   {sorting && (

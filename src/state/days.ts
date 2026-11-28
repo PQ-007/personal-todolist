@@ -7,6 +7,13 @@ import { sameRange, type DayRange } from '../domain/views';
 import type { StateAccess } from './plannerState';
 import type { Sync } from './sync';
 
+/** Days loaded from Google this recently are shown from the offline copy instead of asking again. */
+export const FRESH_MS = 3 * 60_000;
+/** Overview lookups (`peek`) are reused this long, unless a change is made here first. */
+const PEEK_MS = 5 * 60_000;
+
+const rangeKey = (from: Date, days: number) => `${from.getTime()}:${days}`;
+
 /** Signing in to Google (see google/auth.ts). */
 export type Auth = Pick<typeof googleAuth, 'restoreToken' | 'ensureToken' | 'authUnreachable' | 'loadGis' | 'signIn' | 'signOut'>;
 
@@ -21,6 +28,10 @@ export class DayLoader {
   /** The range the tasks on screen were loaded for (null: none yet). */
   private shownRange: DayRange | null = null;
   private cache!: TaskCache;
+  /** When each range was last loaded from Google (this session). */
+  private loadedAt = new Map<string, number>();
+  /** Recent overview lookups, by range. */
+  private peeks = new Map<string, { at: number; tasks: Task[] }>();
 
   constructor(
     private state: StateAccess,
@@ -46,11 +57,36 @@ export class DayLoader {
   /** Forgets what's on screen (another calendar, or signed out). */
   forget() {
     this.shownRange = null;
+    this.loadedAt.clear();
+    this.peeks.clear();
+  }
+
+  /** A change was made here: overview lookups may be out of date. */
+  changed() {
+    this.peeks.clear();
   }
 
   /** Loads the days on screen. Resolves once they are loaded, by this load or a newer one. */
   refresh(): Promise<void> {
     return (this.latest = this.load());
+  }
+
+  /**
+   * Like `refresh`, but days loaded from Google in the last `maxAge` ms are shown from the
+   * offline copy (kept current with changes saved since) without asking Google again. For
+   * looking around (moving between weeks, coming back to the tab), not after a conflict.
+   */
+  refreshIfStale(maxAge = FRESH_MS): Promise<void> {
+    const { from, days } = this.state.get().range;
+    const at = this.loadedAt.get(rangeKey(from, days));
+    if (this.google && at && Date.now() - at < maxAge && this.cache.get(from, days)) {
+      // Supersedes any load still running for other days.
+      this.seq++;
+      if (!(this.shownRange && sameRange(this.shownRange, { from, days }))) this.showCached();
+      if (this.state.get().sync === 'loading') this.state.set({ sync: '' });
+      return (this.latest = Promise.resolve());
+    }
+    return this.refresh();
   }
 
   private async load(): Promise<void> {
@@ -73,6 +109,7 @@ export class DayLoader {
       const tasks = await this.store().list(from, addDays(from, days));
       if (seq !== this.seq) return this.latest;
       if (google) this.cache.put(from, days, tasks);
+      this.loadedAt.set(rangeKey(from, days), Date.now());
       this.sync.loaded(tasks, seq);
       this.shownRange = { from, days };
       this.state.set({ tasks: this.sync.overlay(tasks), sync: '' });
@@ -131,9 +168,19 @@ export class DayLoader {
    * it changes nothing on screen, and a failure just returns nothing (no toast).
    */
   async peek(from: Date, to: Date): Promise<Task[]> {
+    // Inside the days on screen: already loaded (the year view covers every month).
+    const { range, tasks } = this.state.get();
+    if (this.shownRange && sameRange(this.shownRange, range) && from >= range.from && to <= addDays(range.from, range.days)) {
+      return tasks.filter((t) => t.start < to && t.end > from);
+    }
+    const key = `${from.getTime()}-${to.getTime()}`;
+    const hit = this.peeks.get(key);
+    if (hit && Date.now() - hit.at < PEEK_MS) return hit.tasks;
     if (this.google && !(await this.auth.ensureToken())) return [];
     try {
-      return await this.store().list(from, to);
+      const found = await this.store().list(from, to);
+      this.peeks.set(key, { at: Date.now(), tasks: found });
+      return found;
     } catch {
       return [];
     }

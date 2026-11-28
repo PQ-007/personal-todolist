@@ -17,6 +17,14 @@ export interface Template {
 
 const KEY = 'planner_templates';
 
+const byName = (a: Template, b: Template) => a.name.localeCompare(b.name);
+/** An id no template in `list` has (two saved in the same millisecond still differ). */
+const newId = (list: Template[]) => {
+  let n = Date.now();
+  while (list.some((x) => x.id === `tpl-${n.toString(36)}`)) n++;
+  return `tpl-${n.toString(36)}`;
+};
+
 const isTemplate = (x: unknown): x is Template =>
   !!x && typeof x === 'object' && typeof (x as Template).id === 'string' && typeof (x as Template).name === 'string' && typeof (x as Template).description === 'string';
 
@@ -55,7 +63,15 @@ export function createTemplateStore(kv: KV = localStorage, examples: () => Templ
       const same = (x: Template) => x.name.trim().toLocaleLowerCase() === t.name.trim().toLocaleLowerCase();
       const list = load();
       const old = list.find(same);
-      const next = [...list.filter((x) => !same(x)), { ...t, id: old?.id ?? `tpl-${Date.now().toString(36)}` }].sort((a, b) => a.name.localeCompare(b.name));
+      const next = [...list.filter((x) => !same(x)), { ...t, id: old?.id ?? newId(list) }].sort(byName);
+      save(next);
+      return next;
+    },
+    /** Saves changes to the template with `t.id` (adds it if it's gone). Another one with its new name is replaced. */
+    update(t: Template): Template[] {
+      const name = t.name.trim().toLocaleLowerCase();
+      const others = load().filter((x) => x.id !== t.id && x.name.trim().toLocaleLowerCase() !== name);
+      const next = [...others, t].sort(byName);
       save(next);
       return next;
     },
