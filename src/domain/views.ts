@@ -40,7 +40,10 @@ export function yearRange(d: Date): DayRange {
   return { from, days: dayDiff(from, new Date(d.getFullYear() + 1, 0, 1)) };
 }
 
-/** The days a view shows. It always contains the selected day. */
+/**
+ * The days a view shows. It contains the selected day, except a Saturday or Sunday in the
+ * workdays view, which shows that week's Monday to Friday.
+ */
 export function visibleRange({ view, day, span }: ViewSpec): DayRange {
   const d = startOfDay(day);
   switch (view) {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDemoStore } from '../src/data/demo/demoStore';
 import { OfflineError, type TaskStore } from '../src/data/store';
 import { copyOf as copyOfTask } from '../src/domain/clipboard';
@@ -79,7 +79,21 @@ const task = (p: Planner, title: string, extra: Partial<NewTask> = {}): NewTask 
 };
 const titled = (p: Planner, title: string) => p.get().tasks.filter((t) => t.title === title);
 
-beforeEach(() => localStorage.clear());
+// The planner opens on today in the workdays view (Mon–Fri). Tests make tasks "today" and
+// expect them on screen, and daily series on every day shown, so pin the clock to a Monday
+// morning: on a weekend today isn't on screen at all. Only Date is faked; the network's delays
+// still run on real timers.
+const MONDAY = new Date(2026, 9, 19, 8, 0);
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(MONDAY);
+});
+afterAll(() => vi.useRealTimers());
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.setSystemTime(MONDAY);
+});
 
 describe('changes stay on screen while they are sent', () => {
   it('keeps a new task through a reload that overlaps its save', async () => {
@@ -262,6 +276,12 @@ describe('coming back to the tab', () => {
     const { p, net } = await planner();
     await net.calendar.create(task(p, 'From phone'));
     expect(titled(p, 'From phone')).toHaveLength(0);
+    // Back within a minute of loading: no reload yet (it saves Google calls).
+    document.dispatchEvent(new Event('visibilitychange'));
+    await p.idle();
+    expect(titled(p, 'From phone')).toHaveLength(0);
+    // Back later: the days on screen reload and show it.
+    vi.setSystemTime(new Date(MONDAY.getTime() + 2 * 60_000));
     document.dispatchEvent(new Event('visibilitychange'));
     // The reload the event started (not one started here).
     await p.idle();
