@@ -21,9 +21,17 @@ describe('weekReview', () => {
     expect(r).toMatchObject({ done: 2, total: 3 });
     expect(r.days.map((d) => d.total)).toEqual([2, 0, 1, 0, 0, 0, 0]);
     expect(r.byLabel).toEqual([
-      { label: 'work', done: 1, total: 2 },
-      { label: null, done: 1, total: 1 },
+      { label: 'work', done: 1, total: 2, minutes: 120 },
+      { label: null, done: 1, total: 1, minutes: 60 },
     ]);
+  });
+
+  it('adds up the time of timed tasks per category, leaving all-day ones out', () => {
+    const allDay = { allDay: true, start: new Date(2026, 9, 27), end: new Date(2026, 9, 28) };
+    const long = { start: new Date(2026, 9, 27, 9), end: new Date(2026, 9, 27, 11, 30) };
+    const r = weekReview([task(26, false, { label: 'c1' }), task(27, false, { label: 'c1', ...long }), task(27, false, { label: 'c1', ...allDay })], new Date(2026, 9, 26));
+    expect(r.minutes).toBe(210);
+    expect(r.byLabel).toEqual([{ label: 'c1', done: 0, total: 3, minutes: 210 }]);
   });
 });
 

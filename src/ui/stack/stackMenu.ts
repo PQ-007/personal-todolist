@@ -1,9 +1,9 @@
 import { colorOptions } from '../../domain/colors';
 import { addDays } from '../../domain/dates';
-import { LABELS } from '../../domain/labels';
 import { LENGTHS, type StackItem } from '../../domain/stack';
 import { fmtDuration, t } from '../../i18n';
 import { planner } from '../../state/planner';
+import { categoryItems } from '../common/category';
 import type { MenuEntry } from '../common/ContextMenu';
 
 /** The actions for one to-do, shared by the focus view and the plan panel. */
@@ -29,12 +29,7 @@ export function stackItemMenu(item: StackItem, onEditText?: () => void): MenuEnt
       onSelect: (colorId) => planner.updateStackItem(item.id, { colorId }),
     },
     { kind: 'separator' },
-    ...LABELS.map((l) => ({
-      label: t(l === 'work' ? 'label.work' : 'label.personal'),
-      icon: l,
-      checked: item.label === l,
-      onSelect: () => planner.updateStackItem(item.id, { label: item.label === l ? undefined : l }),
-    })),
+    ...categoryItems(item.label, (patch) => planner.updateStackItem(item.id, patch)),
     { kind: 'separator' },
     ...(onEditText ? [{ label: t('stack.editText'), icon: 'edit' as const, onSelect: onEditText }] : []),
     { label: t('menu.delete'), icon: 'trash', danger: true, onSelect: () => planner.deleteStackItem(item.id) },

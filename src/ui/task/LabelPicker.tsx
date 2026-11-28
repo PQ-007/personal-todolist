@@ -1,22 +1,29 @@
-import { LABELS, type Label } from '../../domain/labels';
+import type { CSSProperties } from 'react';
+import type { Label } from '../../domain/labels';
 import { t as tr } from '../../i18n';
-import { Icon } from '../common/Icon';
+import { usePlanner } from '../../state/planner';
+import { categoryColor, categoryName } from '../common/category';
 
-/** Work, personal, or no label. */
+/** One of the categories, or none. */
 export function LabelPicker({ value, onChange }: { value?: Label; onChange: (label: Label | undefined) => void }) {
+  const { categories } = usePlanner();
   return (
     <div className="mlabel" role="radiogroup" aria-label={tr('label.field')}>
-      {[undefined, ...LABELS].map((l) => (
+      <button type="button" role="radio" aria-checked={!value} className={'lblopt' + (!value ? ' on' : '')} onClick={() => onChange(undefined)}>
+        {tr('label.none')}
+      </button>
+      {categories.map((c) => (
         <button
-          key={l ?? 'none'}
+          key={c.id}
           type="button"
           role="radio"
-          aria-checked={value === l}
-          className={'lblopt' + (l ? ' ' + l : '') + (value === l ? ' on' : '')}
-          onClick={() => onChange(l)}
+          aria-checked={value === c.id}
+          className={'lblopt cat' + (value === c.id ? ' on' : '')}
+          style={{ '--lc': categoryColor(c) } as CSSProperties}
+          onClick={() => onChange(c.id)}
         >
-          {l && <Icon name={l} size={14} />}
-          {tr(l === 'work' ? 'label.work' : l === 'personal' ? 'label.personal' : 'label.none')}
+          <i className="lbl-dot" aria-hidden="true" />
+          {categoryName(c)}
         </button>
       ))}
     </div>

@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { createRoutineStore, exampleRoutines } from '../src/data/routineStore';
+import { hm } from '../src/domain/dates';
+import { routineFromDay, routineTasks, type RoutineItem } from '../src/domain/routines';
+import { itemFromTemplate } from '../src/domain/stack';
+import type { Task } from '../src/domain/types';
+
+const day = new Date(2026, 10, 30);
+const item = (time: string, title: string, minutes = 30): RoutineItem => ({ time, minutes, title, description: '- [ ] x', colorId: '9', label: 'work' });
+const task = (title: string, h: number, m: number, minutes: number, extra: Partial<Task> = {}): Task => ({
+  id: title,
+  title,
+  description: '- [x] done',
+  start: new Date(2026, 10, 30, h, m),
+  end: new Date(2026, 10, 30, h, m + minutes),
+  allDay: false,
+  colorId: '3',
+  done: true,
+  ...extra,
+});
+
+describe('routines', () => {
+  it('puts its events on a day at their times', () => {
+    const tasks = routineTasks([item('07:00', 'Wake'), item('09:30', 'Focus', 90)], day, []);
+    expect(tasks.map((t) => [t.title, hm(t.start), hm(t.end), t.label, t.done])).toEqual([
+      ['Wake', '07:00', '07:30', 'work', false],
+      ['Focus', '09:30', '11:00', 'work', false],
+    ]);
+  });
+
+  it('skips events already on the day, so applying twice adds nothing', () => {
+    const existing = [task('Wake', 7, 0, 30)];
+    expect(routineTasks([item('07:00', 'Wake'), item('08:00', 'Read')], day, existing).map((t) => t.title)).toEqual(['Read']);
+  });
+
+  it('is made from a day’s timed tasks, in order, unticked', () => {
+    const items = routineFromDay([task('Late', 18, 0, 60), task('Early', 8, 15, 45), task('Trip', 0, 0, 0, { allDay: true })], day);
+    expect(items.map((i) => [i.time, i.title, i.minutes])).toEqual([
+      ['08:15', 'Early', 45],
+      ['18:00', 'Late', 60],
+    ]);
+    expect(items[0]!.description).toBe('- [ ] done');
+  });
+
+  it('ships example routines in every language', () => {
+    for (const lang of ['en', 'mn', 'ja'] as const) {
+      const list = exampleRoutines(lang);
+      expect(list).toHaveLength(2);
+      expect(list.every((r) => r.items.length === 4)).toBe(true);
+    }
+  });
+
+  it('saves by name and removes', () => {
+    localStorage.clear();
+    const store = createRoutineStore(localStorage);
+    store.add({ name: 'Day', items: [item('09:00', 'A')] });
+    const list = store.add({ name: 'day', items: [item('10:00', 'B'), item('08:00', 'C')] });
+    expect(list).toHaveLength(1);
+    expect(list[0]!.items.map((i) => i.time)).toEqual(['08:00', '10:00']);
+    expect(store.remove(list[0]!.id)).toEqual([]);
+  });
+});
+
+describe('templates on the calendar', () => {
+  it('last an hour unless they say', () => {
+    expect(itemFromTemplate({ name: 'N', title: '', description: '', colorId: '9' }, 'x')).toMatchObject({ title: 'N', minutes: 60 });
+    expect(itemFromTemplate({ name: 'N', title: 'T', description: '', colorId: '9', minutes: 45 }, 'x')).toMatchObject({ title: 'T', minutes: 45 });
+  });
+});

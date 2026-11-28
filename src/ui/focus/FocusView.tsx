@@ -246,6 +246,7 @@ function TaskCard({ task, now, isToday, onEdit, onTaskMenu, hero, onCollapse }: 
             source={task.description}
             onToggle={(line) => void planner.patch(task.id, { description: toggleTaskLine(task.description, line) })}
             onMove={(from, to, place) => void planner.patch(task.id, { description: moveListItem(task.description, from, to, place) })}
+            onEdit={(description) => void planner.patch(task.id, { description })}
           />
         </div>
       )}

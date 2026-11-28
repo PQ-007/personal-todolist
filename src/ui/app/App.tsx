@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { colorOptions } from '../../domain/colors';
 import { addMin, hm, parseYmd, sameDay, withTime } from '../../domain/dates';
-import { labelFor, LABELS } from '../../domain/labels';
+import { labelFor } from '../../domain/labels';
+import { categoryItems, categoryName } from '../common/category';
 import type { Task } from '../../domain/types';
 import { MAX_SPAN, rangeDays } from '../../domain/views';
 import { fmtDate, LANGS, setLang, t, useLang, type Lang } from '../../i18n';
@@ -15,6 +16,7 @@ import { isTyping, shortcutKey } from '../common/keys';
 import { MiniCalendar } from '../calendar/MiniCalendar';
 import { deleteTask } from '../task/recurring';
 import { MonthView } from '../calendar/MonthView';
+import { YearView } from '../calendar/YearView';
 import { PlanPanel } from './PlanPanel';
 import { ReviewDialog } from './ReviewDialog';
 import { SettingsDialog } from './SettingsDialog';
@@ -22,7 +24,7 @@ import { TaskModal, type ModalTarget } from '../task/TaskModal';
 import { TaskView } from '../task/TaskView';
 import { slotTime, TimeGrid } from '../calendar/TimeGrid';
 import { Toast } from './Toast';
-import { FILTERS, TopBar, VIEWS } from './TopBar';
+import { TopBar, VIEWS } from './TopBar';
 import { UpdatePrompt } from './UpdatePrompt';
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
@@ -51,7 +53,7 @@ export function App() {
   const lang = useLang();
   const { mode, view, range, stackOpen, tasks } = usePlanner();
   const [modal, setModal] = useState<ModalTarget | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean | 'categories'>(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
@@ -94,12 +96,7 @@ export function App() {
     { label: t('menu.edit'), icon: 'edit', onSelect: () => edit(task.id) },
     { label: t(task.done ? 'menu.markUndone' : 'panel.markDone'), icon: 'check-circle', onSelect: () => void planner.toggleDone(task.id) },
     { kind: 'separator' },
-    ...LABELS.map((l) => ({
-      label: t(l === 'work' ? 'label.work' : 'label.personal'),
-      icon: l,
-      checked: task.label === l,
-      onSelect: () => void planner.patch(task.id, { label: task.label === l ? undefined : l }),
-    })),
+    ...categoryItems(task.label, (patch) => void planner.patch(task.id, patch)),
     { kind: 'separator' },
     { label: t('menu.duplicate'), icon: 'duplicate', onSelect: () => planner.duplicate(task.id) },
     { label: t('menu.nextDay'), icon: 'arrow-right', onSelect: () => planner.moveDays(task.id, 1) },
@@ -130,7 +127,7 @@ export function App() {
     const day = parseYmd(dayEl!.dataset.day!);
     // In a day column the click picks a time; elsewhere only the day is known.
     const time = 'slots' in dayEl!.dataset ? slotTime(dayEl!, e.clientY || r.top, day) : undefined;
-    const { clipboard } = planner.get();
+    const { clipboard, routines } = planner.get();
     setMenu({
       x,
       y,
@@ -144,6 +141,8 @@ export function App() {
           disabled: !clipboard,
           onSelect: () => planner.paste(day, time),
         },
+        ...(routines.length ? [{ kind: 'separator' as const }] : []),
+        ...routines.map((r) => ({ label: t('routine.applyHere', { name: r.name }), icon: 'template' as const, onSelect: () => void planner.applyRoutine(r, day) })),
       ],
     });
   };
@@ -165,12 +164,13 @@ export function App() {
         group: 'actions' as const,
         run: () => planner.setView(v.view, v.view === 'day' ? 1 : undefined),
       })),
-      ...FILTERS.map((f) => ({
-        id: 'filter-' + f.filter,
-        label: t('palette.filter', { name: t(f.label) }),
-        icon: f.icon,
+      { id: 'filter-all', label: t('palette.filter', { name: t('filter.all') }), icon: 'all', group: 'actions', run: () => planner.setFilter('all') },
+      ...state.categories.map((c) => ({
+        id: 'filter-' + c.id,
+        label: t('palette.filter', { name: categoryName(c) }),
+        icon: 'all' as const,
         group: 'actions' as const,
-        run: () => planner.setFilter(f.filter),
+        run: () => planner.setFilter(c.id),
       })),
       { id: 'panel', label: t('panel.toggle'), icon: 'panel', hint: 'S', group: 'actions', run: () => planner.setStackOpen(!state.stackOpen) },
       { id: 'review', label: t('review.title'), icon: 'chart', hint: 'R', group: 'actions', run: () => setReviewOpen(true) },
@@ -206,7 +206,7 @@ export function App() {
     [],
   );
 
-  // Shortcuts follow Google Calendar where they overlap: t today, d/x/w/m views (x is its custom view),
+  // Shortcuts follow Google Calendar where they overlap: t today, d/x/w/m/y views (x is its custom view),
   // 1–7 for that many days, j/k or arrows to move, c to create. f/p switch modes, Ctrl/⌘+K or /
   // opens the palette, n adds a to-do, r opens the week review. Ctrl/⌘+C and Ctrl/⌘+V copy the focused task and
   // paste it on the selected day; Delete removes it.
@@ -250,6 +250,7 @@ export function App() {
       else if (key === 'x') planner.setView('workweek');
       else if (key === 'w') planner.setView('week');
       else if (key === 'm') planner.setView('month');
+      else if (key === 'y') planner.setView('year');
       else if (key === 's') planner.setStackOpen(!planner.get().stackOpen);
       else if (key === 'r') setReviewOpen(true);
       else if (key === 'c') create();
@@ -272,6 +273,7 @@ export function App() {
         onToggleTheme={toggleTheme}
         onNew={() => create()}
         onSettings={() => setSettingsOpen(true)}
+        onCategories={() => setSettingsOpen('categories')}
         onPalette={() => setPaletteOpen(true)}
         onMenu={setMenu}
       />
@@ -286,7 +288,13 @@ export function App() {
             <FocusView compact onEdit={edit} onMenu={setMenu} onTaskMenu={openTaskMenu} onAdd={(day) => create(defaultStart(day))} />
           </aside>
           <main>
-            {view === 'month' ? <MonthView onOpen={open} /> : <TimeGrid days={rangeDays(range)} onOpen={open} onCreate={create} />}
+            {view === 'year' ? (
+              <YearView />
+            ) : view === 'month' ? (
+              <MonthView onOpen={open} />
+            ) : (
+              <TimeGrid days={rangeDays(range)} onOpen={open} onCreate={create} />
+            )}
           </main>
           {stackOpen && <PlanPanel onMenu={setMenu} onAdd={createTodo} />}
         </div>
@@ -300,7 +308,7 @@ export function App() {
           onClose={() => setModal(modal.kind === 'edit' ? { kind: 'view', id: modal.id } : null)}
         />
       )}
-      {settingsOpen && <SettingsDialog theme={theme} onTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsDialog theme={theme} onTheme={setTheme} focus={settingsOpen === 'categories' ? 'categories' : undefined} onClose={() => setSettingsOpen(false)} />}
       {reviewOpen && <ReviewDialog onClose={() => setReviewOpen(false)} />}
       {paletteOpen && <CommandPalette commands={commands()} search={searchCalendar} onClose={closePalette} />}
       {menu && <ContextMenu menu={menu} onClose={closeMenu} />}

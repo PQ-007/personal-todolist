@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { applyDateHint, parseDateHint } from '../../domain/dateHint';
 import { toggleTaskLine } from '../../domain/markdown/tasks';
-import { DEFAULT_MINUTES } from '../../domain/stack';
+import { DEFAULT_MINUTES, LENGTHS } from '../../domain/stack';
 import { isMultiDay, rangeFromForm, type WhenForm } from '../../domain/when';
 import { t as tr } from '../../i18n';
 import { planner } from '../../state/planner';
@@ -28,7 +28,7 @@ export type { ModalTarget } from './draft';
  * saving is `saveDraft`. Closing with unsaved changes asks first.
  */
 export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: () => void }) {
-  const [{ task, draft: start }] = useState(() => initialDraft(target, planner.find));
+  const [{ task, draft: start }] = useState(() => initialDraft(target, planner.find, planner.categoryColor));
   const [draft, setDraft] = useState<Draft>(start);
   const [dirty, setDirty] = useState(false);
   const [showEnd, setShowEnd] = useState(() => isMultiDay(start.when));
@@ -177,7 +177,8 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
             </>
           )}
 
-          <LabelPicker value={draft.label} onChange={(label) => change({ label })} />
+          {/* A category brings its color; the color can still be changed afterwards. */}
+          <LabelPicker value={draft.label} onChange={(label) => change({ label, colorId: planner.categoryColor(label) ?? draft.colorId })} />
 
           <label className="mtags">
             <span>{tr('tags.label')}</span>
@@ -198,6 +199,7 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
               draft={draft}
               onApply={(tpl) => {
                 setDraft((d) => withTemplate(d, tpl));
+                if (tpl.minutes && LENGTHS.includes(tpl.minutes)) setMinutes(tpl.minutes);
                 setDirty(true);
               }}
             />

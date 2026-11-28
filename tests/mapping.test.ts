@@ -43,11 +43,14 @@ describe('fromGoogle', () => {
 });
 
 describe('labels', () => {
-  it('reads a known label and ignores anything else', () => {
+  it('reads any category id and ignores values that cannot be one', () => {
     expect(fromGoogle({ ...timed, extendedProperties: { private: { label: 'personal' } } }).label).toBe('personal');
-    const odd = fromGoogle({ ...timed, extendedProperties: { private: { label: 'hobby' } } });
-    expect(odd.label).toBeUndefined();
-    expect(odd.extraProps).toBeUndefined();
+    expect(fromGoogle({ ...timed, extendedProperties: { private: { label: 'c1a2b3' } } }).label).toBe('c1a2b3');
+    for (const label of ['', 'all', 'a,b', 'x'.repeat(41)]) {
+      const odd = fromGoogle({ ...timed, extendedProperties: { private: { label } } });
+      expect(odd.label).toBeUndefined();
+      expect(odd.extraProps).toBeUndefined();
+    }
   });
 });
 

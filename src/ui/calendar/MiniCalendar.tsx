@@ -6,21 +6,13 @@ import { addMonths, monthGrid, rangeDays } from '../../domain/views';
 import { fmtDate, t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
 import { useNow } from '../common/hooks';
+import { DayRing, tasksByDay } from './rings';
 import { Icon } from '../common/Icon';
 
-/** Days (yyyy-mm-dd) with at least one task. */
-function busyDays(tasks: Task[], from: Date, to: Date): Set<string> {
-  const busy = new Set<string>();
-  for (const task of tasks) {
-    for (let d = startOfDay(task.start < from ? from : task.start); d < task.end && d < to; d = addDays(d, 1)) busy.add(ymd(d));
-  }
-  return busy;
-}
-
 /**
- * A small month calendar: today is filled, the selected day is ringed, the days on screen sit
- * on a band, and a dot marks days that have tasks. Clicking a date selects it; the arrows
- * browse months without moving the main view.
+ * A small month calendar: today is filled, the selected day is shaded, the days on screen sit
+ * on a band, and a ring of colored arcs (one per task, in its color) marks days that have
+ * tasks. Clicking a date selects it; the arrows browse months without moving the main view.
  */
 export function MiniCalendar() {
   const { day, range, tasks, filter, settings } = usePlanner();
@@ -51,12 +43,13 @@ export function MiniCalendar() {
 
   const cells = rangeDays(grid);
   const shownEnd = addDays(range.from, range.days);
-  // The band marks several days on screen; a single day is already marked by the selection ring.
-  const shown = (d: Date) => range.days > 1 && d >= range.from && d < shownEnd;
+  // The band marks several days on screen; a single day is already marked by the selection, and
+  // the year view would band every day.
+  const shown = (d: Date) => range.days > 1 && range.days <= 42 && d >= range.from && d < shownEnd;
   // Days on screen use the live tasks (they reflect edits at once); the rest come from the lookup.
   const inRange = (task: Task) => task.start < shownEnd && task.end > range.from;
   const known = (monthTasks.key === key ? monthTasks.tasks : []).filter((task) => !inRange(task));
-  const busy = busyDays([...known, ...tasks].filter((task) => matchesFilter(task, filter)), grid.from, gridEnd);
+  const byDay = tasksByDay([...known, ...tasks].filter((task) => matchesFilter(task, filter)), grid.from, gridEnd);
   const weekdays = cells.slice(0, 7);
 
   return (
@@ -78,6 +71,8 @@ export function MiniCalendar() {
         ))}
         {cells.map((d) => {
           const inShown = shown(d);
+          const dayTasks = byDay.get(ymd(d));
+          const label = fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' });
           return (
             <button
               key={ymd(d)}
@@ -91,14 +86,17 @@ export function MiniCalendar() {
                 (inShown && !shown(addDays(d, 1)) ? ' last' : '') +
                 (sameDay(d, today) ? ' today' : '') +
                 (sameDay(d, day) ? ' sel' : '') +
-                (busy.has(ymd(d)) ? ' busy' : '')
+                (dayTasks ? ' busy' : '')
               }
-              aria-label={fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}
+              aria-label={dayTasks ? `${label}, ${t('year.tasks', { n: dayTasks.length })}` : label}
               aria-current={sameDay(d, today) ? 'date' : undefined}
               aria-pressed={sameDay(d, day)}
               onClick={() => planner.setDay(d)}
             >
-              <span>{d.getDate()}</span>
+              <span>
+                {d.getDate()}
+                <DayRing tasks={dayTasks} />
+              </span>
             </button>
           );
         })}

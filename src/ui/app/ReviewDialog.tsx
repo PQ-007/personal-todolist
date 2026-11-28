@@ -1,12 +1,14 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { colorVars } from '../../domain/colors';
 import { addDays, mondayOf, sameDay, ymd } from '../../domain/dates';
-import { streaks, weekReview, type Streak } from '../../domain/review';
+import { streaks, weekReview, type Streak, type WeekReview } from '../../domain/review';
 import type { Task } from '../../domain/types';
-import { fmtDate, fmtRange, t } from '../../i18n';
+import { fmtDate, fmtDuration, fmtRange, t } from '../../i18n';
 import { planner } from '../../state/planner';
 import { Dialog } from '../common/Dialog';
 import { Icon } from '../common/Icon';
+import { categoryColor, categoryOf } from '../common/category';
+import { LabelTag } from '../common/LabelTag';
 
 /** How far back streaks look. */
 const HISTORY_DAYS = 56;
@@ -33,8 +35,9 @@ export function ReviewDialog({ onClose }: { onClose: () => void }) {
 
   const tasks = loaded?.key === key ? loaded.tasks : null;
   const now = new Date();
-  const week = tasks && weekReview(tasks, monday);
-  const prev = tasks && weekReview(tasks, addDays(monday, -7));
+  const order = planner.get().categories.map((c) => c.id);
+  const week = tasks && weekReview(tasks, monday, order);
+  const prev = tasks && weekReview(tasks, addDays(monday, -7), order);
   // Streaks as of the end of the week shown (or now, for the current week).
   const asOf = addDays(monday, 7) < now ? addDays(monday, 7) : now;
   const runs = tasks ? streaks(tasks, asOf).slice(0, MAX_STREAKS) : [];
@@ -102,6 +105,8 @@ export function ReviewDialog({ onClose }: { onClose: () => void }) {
               </ol>
             </section>
 
+            {week.minutes > 0 && <TimeByCategory week={week} />}
+
             {week.byLabel.length > 1 && (
               <section aria-label={t('review.byLabel')}>
                 <h3>{t('review.byLabel')}</h3>
@@ -109,8 +114,7 @@ export function ReviewDialog({ onClose }: { onClose: () => void }) {
                   {week.byLabel.map((l) => (
                     <li key={l.label ?? 'none'}>
                       <span className="rv-lname">
-                        {l.label && <Icon name={l.label} size={14} />}
-                        {t(l.label === 'work' ? 'label.work' : l.label === 'personal' ? 'label.personal' : 'label.none')}
+                        {l.label && categoryOf(l.label) ? <LabelTag label={l.label} /> : t('label.none')}
                       </span>
                       <span className="pbar">
                         <i style={{ width: `${pct(l.done, l.total)}%` }} />
@@ -145,5 +149,44 @@ export function ReviewDialog({ onClose }: { onClose: () => void }) {
         )}
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * Where the week's time went: one bar split by category (in its color), then a row per
+ * category with its hours and share. Only timed tasks have a length; all-day ones are left out.
+ */
+function TimeByCategory({ week }: { week: WeekReview }) {
+  const rows = week.byLabel.filter((l) => l.minutes > 0).sort((a, b) => b.minutes - a.minutes);
+  const most = Math.max(1, ...rows.map((l) => l.minutes));
+  const colorFor = (label: string | null) => {
+    const c = label ? categoryOf(label) : undefined;
+    return c ? categoryColor(c) : 'var(--faint)';
+  };
+  return (
+    <section aria-label={t('review.time')}>
+      <h3>
+        {t('review.time')}
+        <span className="rv-total">{t('review.timeTotal', { time: fmtDuration(week.minutes) })}</span>
+      </h3>
+      <div className="rv-stack" aria-hidden="true">
+        {rows.map((l) => (
+          <i key={l.label ?? 'none'} style={{ flexGrow: l.minutes, background: colorFor(l.label) }} />
+        ))}
+      </div>
+      <ul className="rv-labels rv-time">
+        {rows.map((l) => (
+          <li key={l.label ?? 'none'}>
+            <span className="rv-lname">{l.label && categoryOf(l.label) ? <LabelTag label={l.label} /> : t('label.none')}</span>
+            <span className="pbar">
+              <i style={{ width: `${(l.minutes / most) * 100}%`, background: colorFor(l.label) }} />
+            </span>
+            <span className="rv-n">
+              {fmtDuration(l.minutes)} · {Math.round((l.minutes / week.minutes) * 100)}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

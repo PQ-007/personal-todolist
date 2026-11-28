@@ -4,21 +4,26 @@ import * as googleAuth from '../data/google/auth';
 import { createGoogleStore } from '../data/google/googleStore';
 import { createOutbox } from '../data/offline';
 import { AuthError, OfflineError, type TaskStore } from '../data/store';
-import { templates as templateStore, type Template } from '../data/templateStore';
+import type { Routine } from '../data/routineStore';
+import type { Template } from '../data/templateStore';
+import type { RoutineItem } from '../domain/routines';
 import { copyOf, placeCopy, weekCopies } from '../domain/clipboard';
 import { addDays, startOfDay } from '../domain/dates';
-import { matchesFilter, type LabelFilter } from '../domain/labels';
+import { findCategory, matchesFilter, newCategoryId, type Category, type Label, type LabelFilter } from '../domain/labels';
 import type { StackItem } from '../domain/stack';
 import type { NewTask, Task } from '../domain/types';
 import { clampSpan, sameRange, stepDay, visibleRange, type View } from '../domain/views';
 import { t as tr } from '../i18n';
 import { DayLoader, type Auth } from './days';
 import type { Mode, PlannerState, StateAccess } from './plannerState';
-import { loadFilter, loadMode, loadSettings, loadStackOpen, loadView, saveFilter, saveMode, saveSettings, saveView, type Settings } from './settings';
+import { loadCategories, loadFilter, loadMode, loadSettings, loadStackOpen, loadView, saveCategories, saveFilter, saveMode, saveSettings, saveView, type Settings } from './settings';
 import { Sync, type SeriesEdit, type SyncHost, type ToastAction } from './sync';
-import { TodoStack } from './todoStack';
+import { Library } from './library';
+import { TodoStack, type Calendar } from './todoStack';
 
+export type { Routine } from '../data/routineStore';
 export type { Template } from '../data/templateStore';
+export type { RoutineItem } from '../domain/routines';
 export type { Auth } from './days';
 export type { Mode, PlannerState } from './plannerState';
 export type { SeriesEdit, SyncState, ToastAction } from './sync';
@@ -49,6 +54,7 @@ export class Planner {
   private sync: Sync;
   private days: DayLoader;
   private todos: TodoStack;
+  private library: Library;
   private toastSeq = 0;
 
   constructor(deps: PlannerDeps = {}) {
@@ -73,6 +79,9 @@ export class Planner {
       stack: [],
       stackOpen: loadStackOpen(),
       filter: loadFilter(),
+      categories: loadCategories(),
+      templates: [],
+      routines: [],
       settings: deps.settings ?? loadSettings(),
       unsent: 0,
     };
@@ -102,12 +111,15 @@ export class Planner {
     };
     this.sync = new Sync(host);
     this.days = new DayLoader(access, this.sync, this.auth, () => this.store);
-    this.todos = new TodoStack(access, {
+    const calendar: Calendar = {
       find: (id) => this.find(id),
       add: (task) => this.sync.tasks.create(task).id,
       remove: (id) => void this.remove(id),
       tasksIn: (from, days) => this.days.tasksIn(from, days),
-    });
+    };
+    this.todos = new TodoStack(access, calendar);
+    this.library = new Library(access, calendar);
+    this.library.load();
 
     this.useCalendar();
     this.todos.load(this.state.settings.mode);
@@ -233,6 +245,38 @@ export class Planner {
   setFilter(filter: LabelFilter) {
     saveFilter(filter);
     this.set({ filter });
+  }
+
+  /* ---------- categories (saved in this browser; tasks store only the id) ---------- */
+
+  /** The color a task in category `id` gets, if there is such a category. */
+  categoryColor = (id: Label | undefined): string | undefined => findCategory(this.state.categories, id)?.colorId;
+
+  private setCategories(categories: Category[]) {
+    saveCategories(categories);
+    this.set({ categories });
+  }
+  /** Adds a category and returns it. */
+  addCategory(name: string, colorId: string): Category {
+    const c: Category = { id: newCategoryId(this.state.categories), name: name.trim(), colorId };
+    this.setCategories([...this.state.categories, c]);
+    return c;
+  }
+  updateCategory(id: Label, patch: Partial<Omit<Category, 'id'>>) {
+    this.setCategories(this.state.categories.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  }
+  /** Moves category `id` to position `to`. */
+  moveCategory(id: Label, to: number) {
+    const list = this.state.categories.filter((c) => c.id !== id);
+    const c = this.state.categories.find((x) => x.id === id);
+    if (!c) return;
+    list.splice(Math.max(0, Math.min(to, list.length)), 0, c);
+    this.setCategories(list);
+  }
+  /** Removes a category. Its tasks keep their colors and simply have no category any more. */
+  removeCategory(id: Label) {
+    this.setCategories(this.state.categories.filter((c) => c.id !== id));
+    if (this.state.filter === id) this.setFilter('all');
   }
 
   /* ---------- auth & settings ---------- */
@@ -396,15 +440,43 @@ export class Planner {
     return this.sync.series.deleteSeries(occurrence);
   }
 
-  /* ---------- templates (saved in this browser, see data/templateStore.ts) ---------- */
+  /* ---------- templates and routines (saved in this browser, see library.ts) ---------- */
 
-  listTemplates = (): Template[] => templateStore.load();
+  listTemplates = (): Template[] => this.state.templates;
   /** Saves a template, replacing one with the same name. */
   addTemplate(template: Omit<Template, 'id'>) {
-    templateStore.add(template);
+    this.library.addTemplate(template);
   }
   removeTemplate(id: string) {
-    templateStore.remove(id);
+    this.library.removeTemplate(id);
+  }
+  /** How many example templates were deleted (or never saved under their names). */
+  missingExampleTemplates = () => this.library.missingExamples();
+  /** Puts the example templates back. */
+  addExampleTemplates() {
+    this.library.addExamples();
+  }
+  /** A new task from a template at `start` (or on that day when `allDay`). */
+  placeTemplate(tpl: Template, start: Date, allDay = false) {
+    this.library.placeTemplate(tpl, start, allDay);
+  }
+  /** A new task from a template at the first free time on `day`. */
+  placeTemplateOn(tpl: Template, day: Date): Promise<void> {
+    return this.library.placeTemplateOn(tpl, day);
+  }
+  saveRoutine(name: string, items: RoutineItem[]) {
+    this.library.saveRoutine(name, items);
+  }
+  removeRoutine(id: string) {
+    this.library.removeRoutine(id);
+  }
+  /** The events a routine made from `day` would have. */
+  routineItemsFrom(day: Date): Promise<RoutineItem[] | null> {
+    return this.library.itemsFromDay(day);
+  }
+  /** Puts a routine's events on `day`; undo removes them. */
+  applyRoutine(routine: Routine, day: Date): Promise<void> {
+    return this.library.applyRoutine(routine, day);
   }
 
   /* ---------- to-do stack (see TodoStack) ---------- */

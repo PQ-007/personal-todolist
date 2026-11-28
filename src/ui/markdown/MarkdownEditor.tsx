@@ -5,6 +5,7 @@ import { EditorState, Prec, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import { insertLinePrefix, wrapSelection, type Edit } from '../../domain/editing';
+import { insertTable } from '../../domain/markdown/tables';
 import { t } from '../../i18n';
 import { livePreview } from './livePreview';
 
@@ -87,6 +88,9 @@ export default function MarkdownEditor({ value, onChange }: Props) {
         </button>
         <button type="button" onClick={() => apply((doc, from, to) => wrapSelection(doc, from, to, '**'))}>
           {t('md.bold')}
+        </button>
+        <button type="button" onClick={() => apply((doc, from) => insertTable(doc, from, t('md.tableCol1'), t('md.tableCol2')))}>
+          {t('md.insertTable')}
         </button>
       </div>
       <div ref={host} className="mdedit" />

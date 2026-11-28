@@ -1,4 +1,4 @@
-import { isLabel, type LabelFilter } from '../domain/labels';
+import { cleanCategories, isLabel, type Category, type LabelFilter } from '../domain/labels';
 import { clampSpan, type View } from '../domain/views';
 
 export type Mode = 'demo' | 'google';
@@ -56,7 +56,19 @@ export const loadFilter = (): LabelFilter => {
 };
 export const saveFilter = (f: LabelFilter) => write(FILTER_KEY, f);
 
-const VIEWS: View[] = ['day', 'workweek', 'week', 'month'];
+const CATEGORIES_KEY = 'planner_categories';
+/** The categories, as edited in Settings; Work and Personal until then. */
+export function loadCategories(): Category[] {
+  try {
+    const raw = read(CATEGORIES_KEY);
+    return cleanCategories(raw == null ? undefined : JSON.parse(raw));
+  } catch {
+    return cleanCategories(undefined);
+  }
+}
+export const saveCategories = (list: Category[]) => write(CATEGORIES_KEY, JSON.stringify(list));
+
+const VIEWS: View[] = ['day', 'workweek', 'week', 'month', 'year'];
 export function loadView(): { view: View; span: number } {
   try {
     const v = JSON.parse(read(VIEW_KEY) ?? '{}') as { view?: View; span?: number };

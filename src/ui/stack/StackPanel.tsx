@@ -6,7 +6,7 @@ import { extractTags, formatTags, normalizeTags } from '../../domain/tags';
 import { fmtDuration, t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
 import type { MenuState } from '../common/ContextMenu';
-import { isStackDrag, STACK_MIME, stackDrag } from '../common/dnd';
+import { isTodoDrag, STACK_MIME, stackDrag } from '../common/dnd';
 import { Icon } from '../common/Icon';
 import { isImeKey } from '../common/ime';
 import { LabelTag } from '../common/LabelTag';
@@ -48,13 +48,13 @@ export function StackPanel({ onMenu, onAdd }: { onMenu: (menu: MenuState) => voi
 
   /** Reordering: where in the list a dragged item would land. */
   const onItemDragOver = (e: DragEvent<HTMLLIElement>, index: number) => {
-    if (!isStackDrag(e)) return;
+    if (!isTodoDrag(e)) return;
     e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
     setDropAt(index + (e.clientY > r.top + r.height / 2 ? 1 : 0));
   };
   const onListDrop = (e: DragEvent) => {
-    if (!isStackDrag(e) || dropAt == null) return;
+    if (!isTodoDrag(e) || dropAt == null) return;
     e.preventDefault();
     // `dropAt` counts filtered items; map it back to a position in the full stack.
     const target = items[dropAt];
@@ -101,7 +101,7 @@ export function StackPanel({ onMenu, onAdd }: { onMenu: (menu: MenuState) => voi
       )}
 
       {items.length > 0 ? (
-        <ul className="stack-list" onDragOver={(e) => isStackDrag(e) && e.preventDefault()} onDrop={onListDrop}>
+        <ul className="stack-list" onDragOver={(e) => isTodoDrag(e) && e.preventDefault()} onDrop={onListDrop}>
           {items.map((item, i) => (
             <li
               key={item.id}

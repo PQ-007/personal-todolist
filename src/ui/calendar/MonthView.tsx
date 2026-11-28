@@ -6,7 +6,7 @@ import type { Task } from '../../domain/types';
 import { rangeDays } from '../../domain/views';
 import { fmtDate, t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
-import { isStackDrag, stackDrag } from '../common/dnd';
+import { isStackDrag, placeDraggedOn } from '../common/dnd';
 import { useNow } from '../common/hooks';
 
 /** Sizes in px that decide how many tasks fit in a day cell (see .mcell, .mnum and .mchip). */
@@ -91,7 +91,7 @@ export function MonthView({ onOpen }: { onOpen: (id: string) => void }) {
               if (!isStackDrag(e)) return;
               e.preventDefault();
               e.currentTarget.classList.remove('dropping');
-              void planner.scheduleItemOn(stackDrag.item!.id, d);
+              placeDraggedOn(d);
             }}
           >
             <button

@@ -1,4 +1,6 @@
-import type { LabelFilter } from '../domain/labels';
+import type { Routine } from '../data/routineStore';
+import type { Template } from '../data/templateStore';
+import type { Category, LabelFilter } from '../domain/labels';
 import type { StackItem } from '../domain/stack';
 import type { NewTask, Task } from '../domain/types';
 import type { DayRange, View } from '../domain/views';
@@ -24,6 +26,11 @@ export interface PlannerState {
   toast: { id: number; msg: string; action?: ToastAction } | null;
   /** Which labels to show. */
   filter: LabelFilter;
+  /** The categories tasks can be put in, in the user's order. */
+  categories: Category[];
+  /** Saved templates (one event each) and routines (a day of events). */
+  templates: Template[];
+  routines: Routine[];
   /** The task last copied, ready to paste. */
   clipboard: NewTask | null;
   /** To-dos without a time yet, in the user's order. */

@@ -6,6 +6,8 @@ export type MenuEntry =
       kind?: 'item';
       label: string;
       icon?: IconName;
+      /** A CSS color shown as a dot where the icon goes (e.g. a category). */
+      color?: string;
       /** Shortcut hint shown on the right, e.g. "Ctrl+C". */
       hint?: string;
       /** Set for on/off items (shown with a check mark). */
@@ -161,7 +163,9 @@ export function ContextMenu({ menu, onClose }: { menu: MenuState; onClose: () =>
               item.onSelect();
             }}
           >
-            <span className="ctxicon">{item.icon && <Icon name={item.icon} size={16} />}</span>
+            <span className="ctxicon">
+              {item.color ? <i className="ctxdot" style={{ background: item.color }} /> : item.icon && <Icon name={item.icon} size={16} />}
+            </span>
             <span className="ctxlabel">{item.label}</span>
             {checkable ? (
               <span className="ctxcheck">{item.checked && <Icon name="check" size={15} />}</span>

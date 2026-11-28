@@ -19,13 +19,25 @@ export interface ListItem {
   content: Inline[];
 }
 
+export type Align = 'left' | 'center' | 'right' | null;
+
+export interface TableRow {
+  /** Source line index, used to edit and move the row. */
+  line: number;
+  /** Each cell as written (`\|` stays escaped), one per column. */
+  raw: string[];
+  cells: Inline[][];
+}
+
 export type Block =
   | { t: 'heading'; level: 3 | 4 | 5; c: Inline[] }
   | { t: 'para'; lines: Inline[][] }
   | { t: 'quote'; lines: Inline[][] }
   | { t: 'code'; v: string }
   | { t: 'hr' }
-  | { t: 'list'; ordered: boolean; items: ListItem[] };
+  | { t: 'list'; ordered: boolean; items: ListItem[] }
+  /** A pipe table: a header row, a `| --- | :-: |` line, then body rows. */
+  | { t: 'table'; align: Align[]; head: TableRow; rows: TableRow[] };
 
 export const splitLines = (md: string) => md.replace(/\r\n?/g, '\n').split('\n');
 
@@ -36,6 +48,46 @@ const ORDERED_LINE = /^(\s*)\d+[.)]\s+(.*)$/;
 const HEADING_LINE = /^(#{1,6})\s+(.*)$/;
 const HR_LINE = /^\s*([-*_])\1{2,}\s*$/;
 const QUOTE_LINE = /^\s*>/;
+
+/** The `| --- | :---: |` line under a table's header. */
+export const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+/** The cells of a table row as written: outer pipes dropped, split on pipes that aren't escaped. */
+export function splitRow(ln: string): string[] {
+  let s = ln.trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  const cells: string[] = [];
+  let cur = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\' && s[i + 1] === '|') {
+      cur += '\\|';
+      i++;
+    } else if (s[i] === '|') {
+      cells.push(cur.trim());
+      cur = '';
+    } else cur += s[i];
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+/** Whether line `i` starts a table: a row with a pipe, then the separator line. */
+export const startsTable = (lines: string[], i: number) => {
+  const sep = lines[i + 1];
+  return lines[i]!.includes('|') && sep != null && sep.includes('|') && sep.includes('-') && TABLE_SEP.test(sep);
+};
+
+/** A cell's text with its escaped pipes unescaped. */
+export const cellText = (raw: string) => raw.replace(/\\\|/g, '|');
+
+const alignOf = (sep: string): Align => {
+  const s = sep.trim();
+  if (s.startsWith(':') && s.endsWith(':')) return 'center';
+  if (s.endsWith(':')) return 'right';
+  if (s.startsWith(':')) return 'left';
+  return null;
+};
 
 const indentOf = (s: string) => Math.floor(s.replace(/\t/g, '    ').length / 2);
 
@@ -76,6 +128,25 @@ export function parseMarkdown(md: string): Block[] {
     if (!ln.trim()) {
       flushPara();
       closeList();
+      continue;
+    }
+    if (startsTable(lines, i)) {
+      flushPara();
+      closeList();
+      const headRaw = splitRow(ln);
+      const cols = headRaw.length;
+      const fit = (raw: string[]) => Array.from({ length: cols }, (_, c) => raw[c] ?? '');
+      const row = (line: number, raw: string[]): TableRow => ({ line, raw, cells: raw.map((r) => parseInline(cellText(r))) });
+      const align = fit(splitRow(lines[i + 1]!)).map(alignOf);
+      const head = row(i, headRaw);
+      const rows: TableRow[] = [];
+      i += 2;
+      while (i < lines.length && lines[i]!.trim() && lines[i]!.includes('|')) {
+        rows.push(row(i, fit(splitRow(lines[i]!))));
+        i++;
+      }
+      i--;
+      out.push({ t: 'table', align, head, rows });
       continue;
     }
     if ((m = ln.match(HEADING_LINE))) {

@@ -17,7 +17,7 @@ import { matchesFilter } from '../../domain/labels';
 import type { Task } from '../../domain/types';
 import { planner, usePlanner } from '../../state/planner';
 import { CREATE_SNAP_MIN, HPX, PPM, SNAP_MIN } from './constants';
-import { isStackDrag, overStack, stackDrag } from '../common/dnd';
+import { isStackDrag, overStack, placeDragged, stackDrag } from '../common/dnd';
 import { useNow } from '../common/hooks';
 import { Icon } from '../common/Icon';
 import { LabelTag } from '../common/LabelTag';
@@ -167,7 +167,7 @@ export function TimeGrid({ days, onOpen, onCreate }: Props) {
   const onColumnDragOver = (e: DragEvent<HTMLDivElement>, day: Date) => {
     if (!isStackDrag(e)) return;
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+    e.dataTransfer.dropEffect = stackDrag.template ? 'copy' : 'move';
     const r = e.currentTarget.getBoundingClientRect();
     const min = Math.max(0, Math.floor((e.clientY - r.top) / PPM / SNAP_MIN) * SNAP_MIN);
     if (drop?.day !== ymd(day) || drop.min !== min) setDrop({ day: ymd(day), min });
@@ -175,13 +175,13 @@ export function TimeGrid({ days, onOpen, onCreate }: Props) {
   const onColumnDrop = (e: DragEvent<HTMLDivElement>, day: Date) => {
     if (!isStackDrag(e) || drop?.min === undefined) return;
     e.preventDefault();
-    planner.scheduleItem(stackDrag.item!.id, addMin(day, drop.min));
+    placeDragged(addMin(day, drop.min));
     setDrop(null);
   };
   const onAllDayDrop = (e: DragEvent<HTMLDivElement>, day: Date) => {
     if (!isStackDrag(e)) return;
     e.preventDefault();
-    planner.scheduleItem(stackDrag.item!.id, day, true);
+    placeDragged(day, true);
     setDrop(null);
   };
   const leave = (e: DragEvent<HTMLDivElement>) => {

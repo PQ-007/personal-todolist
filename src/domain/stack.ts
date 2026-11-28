@@ -21,6 +21,22 @@ export const DEFAULT_MINUTES = 30;
 export const LENGTHS = [15, 30, 45, 60, 90, 120];
 
 
+/** What a template gives a new task (see data/templateStore.ts). */
+export interface TemplateFields {
+  name: string;
+  title: string;
+  description: string;
+  colorId: string;
+  label?: Label;
+  tags?: string[];
+  minutes?: number;
+}
+
+/** A template as a to-do-like item, so it can be placed on the calendar the same way (an hour unless it says). */
+export function itemFromTemplate(t: TemplateFields, id: string): StackItem {
+  return { id, title: t.title.trim() || t.name, description: t.description, colorId: t.colorId, label: t.label, tags: t.tags, minutes: t.minutes ?? 60 };
+}
+
 /** A stack item for a calendar task moved back to the stack; timed tasks keep their length. */
 export function itemFromTask(t: Task, id: string): StackItem {
   const minutes = t.allDay ? DEFAULT_MINUTES : Math.max(15, Math.round((t.end.getTime() - t.start.getTime()) / 60000));

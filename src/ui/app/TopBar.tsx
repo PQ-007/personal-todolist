@@ -1,11 +1,12 @@
-import type { MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { addDays } from '../../domain/dates';
-import { matchesFilter, type LabelFilter } from '../../domain/labels';
+import { findCategory, matchesFilter } from '../../domain/labels';
 import { MAX_SPAN, type View } from '../../domain/views';
 import { fmtDate, fmtRange, t, type MsgKey } from '../../i18n';
 import { planner, usePlanner, type Mode, type PlannerState, type SyncState } from '../../state/planner';
 import type { Theme } from '../../state/settings';
 import type { MenuEntry, MenuState } from '../common/ContextMenu';
+import { categoryColor, categoryName } from '../common/category';
 import { Icon, type IconName } from '../common/Icon';
 
 const SYNC_TEXT: Record<SyncState, MsgKey | null> = {
@@ -27,16 +28,12 @@ export const VIEWS: { view: View; label: MsgKey; key: string; icon: IconName }[]
   { view: 'workweek', label: 'view.workweek', key: 'X', icon: 'week' },
   { view: 'week', label: 'view.week', key: 'W', icon: 'week' },
   { view: 'month', label: 'view.month', key: 'M', icon: 'month' },
-];
-
-export const FILTERS: { filter: LabelFilter; label: MsgKey; icon: IconName }[] = [
-  { filter: 'all', label: 'filter.all', icon: 'all' },
-  { filter: 'work', label: 'label.work', icon: 'work' },
-  { filter: 'personal', label: 'label.personal', icon: 'personal' },
+  { view: 'year', label: 'view.year', key: 'Y', icon: 'year' },
 ];
 
 /** "October 21, 2026", "October 19 – 23, 2026" or "October 2026", in the current language. */
 function rangeTitle({ view, day, range }: PlannerState): string {
+  if (view === 'year') return String(day.getFullYear());
   if (view === 'month') return fmtDate(day, { year: 'numeric', month: 'long' });
   if (range.days === 1) return fmtDate(day, { year: 'numeric', month: 'long', day: 'numeric' });
   return fmtRange(range.from, addDays(range.from, range.days - 1), { year: 'numeric', month: 'long', day: 'numeric' });
@@ -52,13 +49,16 @@ interface Props {
   onToggleTheme: () => void;
   onNew: () => void;
   onSettings: () => void;
+  /** Opens the settings where categories are edited. */
+  onCategories: () => void;
   onPalette: () => void;
   onMenu: (menu: MenuState) => void;
 }
 
-export function TopBar({ theme, onToggleTheme, onNew, onSettings, onPalette, onMenu }: Props) {
+export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, onPalette, onMenu }: Props) {
   const state = usePlanner();
-  const { mode, view, span, range, sync, needAuth, settings, filter, stack, stackOpen, unsent } = state;
+  const { mode, view, span, range, sync, needAuth, settings, filter, categories, stack, stackOpen, unsent } = state;
+  const shownCategory = findCategory(categories, filter);
   const plan = mode === 'plan';
   const weekly = view === 'workweek' || view === 'week';
   const syncKey = SYNC_TEXT[sync];
@@ -86,6 +86,14 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onPalette, onM
         options: Array.from({ length: MAX_SPAN }, (_, i) => ({ id: String(i + 1), label: String(i + 1) })),
         onSelect: (n) => planner.setView('day', Number(n)),
       },
+    ]);
+
+  const openFilterMenu = (e: MouseEvent<HTMLButtonElement>) =>
+    menuAt(e, t('filter.label'), [
+      { label: t('filter.all'), icon: 'all', checked: filter === 'all', onSelect: () => planner.setFilter('all') },
+      ...categories.map((c) => ({ label: categoryName(c), color: categoryColor(c), checked: filter === c.id, onSelect: () => planner.setFilter(c.id) })),
+      { kind: 'separator' },
+      { label: t('cat.edit'), icon: 'edit', onSelect: onCategories },
     ]);
 
   const openMoreMenu = (e: MouseEvent<HTMLButtonElement>) => {
@@ -164,21 +172,18 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onPalette, onM
           <kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
 
-        <div className="filters" role="group" aria-label={t('filter.label')}>
-          {FILTERS.map((f) => (
-            <button
-              key={f.filter}
-              type="button"
-              className={'filter f-' + f.filter + (filter === f.filter ? ' on' : '')}
-              aria-pressed={filter === f.filter}
-              aria-label={t(f.label)}
-              title={t(f.label)}
-              onClick={() => planner.setFilter(f.filter)}
-            >
-              <Icon name={f.icon} size={16} />
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          className={'btn ghost filters' + (shownCategory ? ' on' : '')}
+          aria-haspopup="menu"
+          title={t('filter.label')}
+          style={shownCategory ? ({ '--lc': categoryColor(shownCategory) } as CSSProperties) : undefined}
+          onClick={openFilterMenu}
+        >
+          {shownCategory ? <i className="lbl-dot" aria-hidden="true" /> : <Icon name="all" size={16} />}
+          <span className="btn-label">{shownCategory ? categoryName(shownCategory) : t('filter.all')}</span>
+          <Icon name="chevron-down" size={14} />
+        </button>
 
         {plan && (
           <>

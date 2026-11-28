@@ -46,7 +46,7 @@ export function NotesTabs({ value, onChange, onToggle }: { value: string; onChan
       <div className="mbody" role="tabpanel">
         {tab === 'view' ? (
           value.trim() ? (
-            <MarkdownView source={value} onToggle={onToggle} onMove={(from, to, place) => onChange(moveListItem(value, from, to, place))} />
+            <MarkdownView source={value} onToggle={onToggle} onMove={(from, to, place) => onChange(moveListItem(value, from, to, place))} onEdit={onChange} />
           ) : (
             <p className="empty">
               <Rich text={tr('modal.noNotes')} parts={{ code: <code>- [ ] item</code> }} />

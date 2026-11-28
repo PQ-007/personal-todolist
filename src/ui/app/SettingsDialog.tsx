@@ -6,10 +6,13 @@ import { confirmDialog } from '../common/confirm';
 import { Dialog } from '../common/Dialog';
 import { Icon, type IconName } from '../common/Icon';
 import { Rich } from '../common/Rich';
+import { CategoryEditor } from './CategoryEditor';
 
 interface Props {
   theme: Theme;
   onTheme: (theme: Theme) => void;
+  /** A section to scroll to when the dialog opens. */
+  focus?: 'categories';
   onClose: () => void;
 }
 
@@ -41,10 +44,10 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
 }
 
 /**
- * Settings in three parts: appearance and language apply at once; the calendar (demo or
+ * Settings: appearance, language and categories apply at once; the calendar (demo or
  * Google) is saved with Save, and its Google details only show when Google is chosen.
  */
-export function SettingsDialog({ theme, onTheme, onClose }: Props) {
+export function SettingsDialog({ theme, onTheme, focus, onClose }: Props) {
   const { settings, needAuth } = usePlanner();
   const lang = useLang();
   const [mode, setMode] = useState<Mode>(settings.mode);
@@ -108,6 +111,16 @@ export function SettingsDialog({ theme, onTheme, onClose }: Props) {
               onChange={(l: Lang) => setLang(l)}
               options={(Object.keys(LANGS) as Lang[]).map((l) => ({ id: l, label: LANGS[l], lang: l }))}
             />
+          </section>
+
+          <section
+            className="st-block"
+            ref={(el) => {
+              if (el && focus === 'categories') el.scrollIntoView({ block: 'start' });
+            }}
+          >
+            <h3>{t('cat.title')}</h3>
+            <CategoryEditor />
           </section>
 
           <section className="st-block">

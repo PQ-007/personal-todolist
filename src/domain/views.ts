@@ -1,7 +1,7 @@
 import { addDays, dayDiff, mondayOf, startOfDay } from './dates';
 
 /** "day" shows `span` consecutive days (1–7) starting at the selected day. */
-export type View = 'day' | 'workweek' | 'week' | 'month';
+export type View = 'day' | 'workweek' | 'week' | 'month' | 'year';
 
 export interface ViewSpec {
   view: View;
@@ -34,6 +34,12 @@ export function monthGrid(d: Date): DayRange {
   return { from, days: Math.ceil((dayDiff(from, last) + 1) / 7) * 7 };
 }
 
+/** January 1 to December 31 of the year of `d`. */
+export function yearRange(d: Date): DayRange {
+  const from = new Date(d.getFullYear(), 0, 1);
+  return { from, days: dayDiff(from, new Date(d.getFullYear() + 1, 0, 1)) };
+}
+
 /** The days a view shows. It always contains the selected day. */
 export function visibleRange({ view, day, span }: ViewSpec): DayRange {
   const d = startOfDay(day);
@@ -46,12 +52,15 @@ export function visibleRange({ view, day, span }: ViewSpec): DayRange {
       return { from: mondayOf(d), days: 7 };
     case 'month':
       return monthGrid(d);
+    case 'year':
+      return yearRange(d);
   }
 }
 
 /** The selected day after pressing "next" (`n` = 1) or "previous" (`n` = -1). */
 export function stepDay({ view, day, span }: ViewSpec, n: number): Date {
   if (view === 'month') return addMonths(day, n);
+  if (view === 'year') return addMonths(day, 12 * n);
   return addDays(day, n * (view === 'day' ? clampSpan(span) : 7));
 }
 
