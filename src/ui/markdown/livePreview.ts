@@ -1,7 +1,10 @@
-import { syntaxTree } from '@codemirror/language';
-import type { Range } from '@codemirror/state';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
+import { StateField, type EditorState, type Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNodeRef } from '@lezer/common';
+import { cellText, parseMarkdown, type Inline } from '../../domain/markdown/parse';
+import { addTableColumn, addTableRow, deleteTableColumn, deleteTableRow, setTableCell } from '../../domain/markdown/tables';
+import { t } from '../../i18n';
 
 /**
  * Obsidian-style live preview for CodeMirror: markdown is shown formatted while you type, and
@@ -57,7 +60,9 @@ const INLINE_MARKS = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMark']);
 function decorate(view: EditorView): DecorationSet {
   const { state } = view;
   const doc = state.doc;
-  const touches = (from: number, to: number) => state.selection.ranges.some((r) => r.from <= to && r.to >= from);
+  // Markup shows only where you're editing: not while the editor isn't focused.
+  const focused = view.hasFocus;
+  const touches = (from: number, to: number) => focused && state.selection.ranges.some((r) => r.from <= to && r.to >= from);
   const out: Range<Decoration>[] = [];
   const hide = (from: number, to: number) => from < to && out.push(Decoration.replace({}).range(from, to));
   const mark = (cls: string, from: number, to: number) => from < to && out.push(Decoration.mark({ class: cls }).range(from, to));
@@ -78,6 +83,8 @@ function decorate(view: EditorView): DecorationSet {
       to,
       enter: (n: SyntaxNodeRef) => {
         const parent = n.node.parent;
+        // Tables are drawn and edited as tables (see `tables`).
+        if (n.name === 'Table') return false;
         const heading = /^ATXHeading(\d)$/.exec(n.name);
         if (heading) lineClass(`cm-md-h cm-md-h${heading[1]}`, n.from);
         else if (STYLES[n.name]) mark(STYLES[n.name]!, n.from, n.to);
@@ -132,15 +139,280 @@ function decorate(view: EditorView): DecorationSet {
   return Decoration.set(out, true);
 }
 
-export const livePreview = ViewPlugin.fromClass(
+const CHECK_CELL = /^\[( |x|X)\]$/;
+
+/** Inline markdown as DOM nodes (text only: nothing is parsed as HTML). */
+function inlineDom(nodes: Inline[], parent: HTMLElement) {
+  for (const n of nodes) {
+    if (n.t === 'text') parent.append(n.v);
+    else if (n.t === 'code') {
+      const c = document.createElement('code');
+      c.textContent = n.v;
+      parent.append(c);
+    } else if (n.t === 'link') {
+      const a = document.createElement('a');
+      a.href = n.href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      inlineDom(n.c, a);
+      parent.append(a);
+    } else {
+      const el = document.createElement(n.t === 'strong' ? 'strong' : n.t === 'em' ? 'em' : 'del');
+      inlineDom(n.c, el);
+      parent.append(el);
+    }
+  }
+}
+
+/** A cell to open for typing once a table is first drawn (a table just inserted). */
+let pendingCell: { from: number; line: number; col: number } | null = null;
+/**
+ * How to open a cell of the table drawn last at each position. Saving a cell redraws its table
+ * during the save itself, so the next cell can be opened right after it: no keystroke typed
+ * just after Tab or Enter is lost.
+ */
+const openers = new Map<number, (line: number, col: number) => void>();
+
+/**
+ * A pipe table drawn as a table, edited in place like Obsidian: click a cell to type in it
+ * (Enter goes down a row, adding one at the end; Tab and Shift+Tab move across; Escape leaves it),
+ * tick checkbox cells, add rows and columns, delete a row. The markdown source never shows.
+ */
+class TableWidget extends WidgetType {
+  constructor(
+    readonly text: string,
+    readonly from: number,
+  ) {
+    super();
+  }
+  eq(o: TableWidget) {
+    return o.text === this.text && o.from === this.from;
+  }
+  ignoreEvent() {
+    return true;
+  }
+
+  /** Replaces this table's text, then opens cell `open` (line and column in the table) of the redrawn table. */
+  private write(view: EditorView, next: string, open: { line: number; col: number } | null = null) {
+    view.dispatch({ changes: { from: this.from, to: this.from + this.text.length, insert: next } });
+    if (open) openers.get(this.from)?.(open.line, open.col);
+  }
+
+  toDOM(view: EditorView) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cm-md-tablewrap';
+    const block = parseMarkdown(this.text).find((b) => b.t === 'table');
+    if (block?.t !== 'table') {
+      wrap.textContent = this.text;
+      return wrap;
+    }
+    const cols = block.head.raw.length;
+    const rows = [block.head, ...block.rows];
+    const lastLine = block.rows.at(-1)?.line ?? 1;
+    const cellEls = new Map<string, HTMLElement>();
+    const keyOf = (line: number, col: number) => `${line}:${col}`;
+
+    /** The cell after (dir 1) or before (-1) one, row by row. */
+    const neighbour = (line: number, col: number, dir: 1 | -1) => {
+      const c = col + dir;
+      if (c >= 0 && c < cols) return { line, col: c };
+      const r = rows.findIndex((x) => x.line === line) + dir;
+      return rows[r] ? { line: rows[r]!.line, col: dir > 0 ? 0 : cols - 1 } : null;
+    };
+
+    const openCell = (line: number, col: number) => {
+      const cell = cellEls.get(keyOf(line, col));
+      const row = rows.find((x) => x.line === line);
+      if (!cell || !row || cell.querySelector('input')) return;
+      const raw = row.raw[col] ?? '';
+      if (CHECK_CELL.test(raw)) return;
+      const shown = [...cell.childNodes];
+      const input = document.createElement('input');
+      input.className = 'cm-md-cellinput';
+      input.value = cellText(raw);
+      cell.replaceChildren(input);
+      cell.classList.add('editing');
+      let done = false;
+      const close = () => {
+        cell.classList.remove('editing');
+        cell.replaceChildren(...shown);
+      };
+      const finish = (next: { line: number; col: number } | null, addRow = false) => {
+        if (done) return;
+        done = true;
+        const value = input.value;
+        if (value === cellText(raw) && !addRow) {
+          close();
+          if (next) openCell(next.line, next.col);
+          else view.focus();
+          return;
+        }
+        let text = value === cellText(raw) ? this.text : setTableCell(this.text, line, col, value);
+        if (addRow) text = addTableRow(text, lastLine, cols);
+        this.write(view, text, next);
+        if (!next) view.focus();
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          // Down a row; past the last row, a new row.
+          if (line === lastLine) finish({ line: lastLine + 1, col }, true);
+          else {
+            const r = rows.findIndex((x) => x.line === line);
+            finish(rows[r + 1] ? { line: rows[r + 1]!.line, col } : null);
+          }
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          finish(neighbour(line, col, e.shiftKey ? -1 : 1));
+        } else if (e.key === 'Escape') {
+          // Leaves the cell keeping what was typed (and doesn't close the dialog).
+          e.preventDefault();
+          e.stopPropagation();
+          finish(null);
+        }
+      });
+      input.addEventListener('blur', () => finish(null));
+      input.focus();
+      input.select();
+    };
+
+    const table = document.createElement('table');
+    table.className = 'cm-md-table';
+    const rowEl = (row: typeof block.head, head: boolean) => {
+      const tr = document.createElement('tr');
+      if (!head && row.raw.some((r) => /^\[[xX]\]$/.test(r))) tr.className = 'done';
+      row.raw.forEach((raw, c) => {
+        const cell = document.createElement(head ? 'th' : 'td');
+        cellEls.set(keyOf(row.line, c), cell);
+        if (block.align[c]) cell.style.textAlign = block.align[c]!;
+        const check = head ? null : CHECK_CELL.exec(raw);
+        if (check) {
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.checked = check[1] !== ' ';
+          box.className = 'cm-md-check';
+          box.addEventListener('mousedown', (e) => e.preventDefault());
+          box.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.write(view, setTableCell(this.text, row.line, c, box.checked ? '[x]' : '[ ]'));
+          });
+          cell.className = 'cm-md-checkcell';
+          cell.append(box);
+        } else {
+          inlineDom(row.cells[c] ?? [], cell);
+          cell.addEventListener('mousedown', (e) => {
+            if ((e.target as Element).closest('a,input,button')) return;
+            e.preventDefault();
+            openCell(row.line, c);
+          });
+        }
+        // Deleting a column, from its header (a table keeps at least one).
+        if (head && cols > 1) {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'cm-md-coldel';
+          del.title = t('md.deleteColumn');
+          del.setAttribute('aria-label', t('md.deleteColumn'));
+          del.textContent = '×';
+          del.addEventListener('mousedown', (e) => e.preventDefault());
+          del.addEventListener('click', () => this.write(view, deleteTableColumn(this.text, c)));
+          cell.append(del);
+        }
+        tr.append(cell);
+      });
+      // Deleting a row: a button in its last cell, shown on hover (no extra column).
+      if (!head) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cm-md-rowdel';
+        del.title = t('md.deleteRow');
+        del.setAttribute('aria-label', t('md.deleteRow'));
+        del.textContent = '×';
+        del.addEventListener('mousedown', (e) => e.preventDefault());
+        del.addEventListener('click', () => this.write(view, deleteTableRow(this.text, row.line)));
+        tr.lastElementChild?.append(del);
+      }
+      return tr;
+    };
+    const thead = document.createElement('thead');
+    thead.append(rowEl(block.head, true));
+    const tbody = document.createElement('tbody');
+    for (const row of block.rows) tbody.append(rowEl(row, false));
+    table.append(thead, tbody);
+
+    const tools = document.createElement('div');
+    tools.className = 'cm-md-tabletools';
+    const tool = (label: string, run: () => void) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '+ ' + label;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', run);
+      tools.append(b);
+    };
+    tool(t('md.addRow'), () => this.write(view, addTableRow(this.text, lastLine, cols), { line: lastLine + 1, col: 0 }));
+    tool(t('md.addColumn'), () => this.write(view, addTableColumn(this.text, t('md.column')), { line: 0, col: cols }));
+
+    wrap.append(table, tools);
+    openers.set(this.from, openCell);
+    // A table just inserted: open the cell the cursor was put in, once it's on the page.
+    const want = pendingCell;
+    if (want && want.from === this.from) {
+      pendingCell = null;
+      requestAnimationFrame(() => openCell(want.line, want.col));
+    }
+    return wrap;
+  }
+}
+
+/** Which cell of a table (line and column within it) the cursor at `pos` is in. */
+function cellAt(state: EditorState, from: number, pos: number): { line: number; col: number } {
+  const before = state.doc.sliceString(from, pos);
+  const line = before.split('\n').length - 1;
+  const lineText = before.slice(before.lastIndexOf('\n') + 1);
+  const pipes = (lineText.replace(/\\\|/g, '').match(/\|/g) ?? []).length;
+  const startsWithPipe = /^\s*\|/.test(state.doc.lineAt(pos).text);
+  return { line: line === 1 ? 2 : line, col: Math.max(0, pipes - (startsWithPipe ? 1 : 0)) };
+}
+
+/**
+ * Every table, drawn as a table (a block, so it comes from state, not a view plugin). When the
+ * cursor lands inside one (a table just inserted), the cell it's in opens for typing.
+ */
+function tableDecorations(state: EditorState): DecorationSet {
+  const tree = ensureSyntaxTree(state, state.doc.length, 50) ?? syntaxTree(state);
+  const head = state.selection.main.head;
+  const out: Range<Decoration>[] = [];
+  tree.iterate({
+    enter: (n) => {
+      if (n.name !== 'Table') return undefined;
+      if (head > n.from && head < n.to && !pendingCell) pendingCell = { from: n.from, ...cellAt(state, n.from, head) };
+      out.push(Decoration.replace({ widget: new TableWidget(state.doc.sliceString(n.from, n.to), n.from), block: true }).range(n.from, n.to));
+      return false;
+    },
+  });
+  return Decoration.set(out, true);
+}
+
+const tables = StateField.define<DecorationSet>({
+  create: tableDecorations,
+  update: (deco, tr) => (tr.docChanged || tr.selection || syntaxTree(tr.startState) !== syntaxTree(tr.state) ? tableDecorations(tr.state) : deco),
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+const inline = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
     constructor(view: EditorView) {
       this.decorations = decorate(view);
     }
     update(u: ViewUpdate) {
-      if (u.docChanged || u.viewportChanged || u.selectionSet) this.decorations = decorate(u.view);
+      if (u.docChanged || u.viewportChanged || u.selectionSet || u.focusChanged) this.decorations = decorate(u.view);
     }
   },
   { decorations: (v) => v.decorations },
 );
+
+/** Live preview: inline formatting, checklists and bullets (a view plugin), and tables (a state field). */
+export const livePreview = [inline, tables];

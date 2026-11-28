@@ -5,9 +5,20 @@ import { EditorState, Prec, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import { insertLinePrefix, wrapSelection, type Edit } from '../../domain/editing';
+import { parseMarkdown } from '../../domain/markdown/parse';
 import { insertTable } from '../../domain/markdown/tables';
-import { t } from '../../i18n';
+import { t, type MsgKey } from '../../i18n';
+import { Icon, type IconName } from '../common/Icon';
 import { livePreview } from './livePreview';
+
+/** The formatting buttons, as icons (their names show as tooltips). */
+const TOOLS: { icon: IconName; label: MsgKey; make: (doc: string, from: number, to: number) => Edit }[] = [
+  { icon: 'checklist', label: 'md.checklist', make: (doc, from) => insertLinePrefix(doc, from, '- [ ] ') },
+  { icon: 'bullets', label: 'md.bullet', make: (doc, from) => insertLinePrefix(doc, from, '- ') },
+  { icon: 'heading', label: 'md.heading', make: (doc, from) => insertLinePrefix(doc, from, '## ') },
+  { icon: 'bold', label: 'md.bold', make: (doc, from, to) => wrapSelection(doc, from, to, '**') },
+  { icon: 'table', label: 'md.insertTable', make: (doc, from) => insertTable(doc, from, t('md.tableCol1'), t('md.tableCol2')) },
+];
 
 interface Props {
   value: string;
@@ -56,11 +67,18 @@ export default function MarkdownEditor({ value, onChange }: Props) {
   }, []);
 
   // Text set from outside (first render, checkbox toggled elsewhere) isn't an undoable edit.
+  // Unless you're typing in it, the cursor goes to the end, ready to add to the notes.
+  // Notes ending in a table get a blank line and an empty one after it (shown, not saved until
+  // typed in), so there's always a place below the table to write. The blank line matters: a
+  // line right under a table counts as one of its rows.
   useEffect(() => {
     const v = view.current;
-    if (!v || v.state.doc.toString() === value) return;
+    const shown = parseMarkdown(value).at(-1)?.t === 'table' && !value.endsWith('\n\n') ? value.replace(/\n*$/, '') + '\n\n' : value;
+    const doc = v?.state.doc.toString();
+    if (!v || doc === value || doc === shown) return;
     v.dispatch({
-      changes: { from: 0, to: v.state.doc.length, insert: value },
+      changes: { from: 0, to: v.state.doc.length, insert: shown },
+      ...(v.hasFocus ? {} : { selection: { anchor: shown.length } }),
       annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)],
     });
   }, [value]);
@@ -77,21 +95,11 @@ export default function MarkdownEditor({ value, onChange }: Props) {
   return (
     <>
       <div className="toolbar" role="toolbar" aria-label={t('md.toolbar')}>
-        <button type="button" onClick={() => apply((doc, from) => insertLinePrefix(doc, from, '- [ ] '))}>
-          {t('md.checklist')}
-        </button>
-        <button type="button" onClick={() => apply((doc, from) => insertLinePrefix(doc, from, '- '))}>
-          {t('md.bullet')}
-        </button>
-        <button type="button" onClick={() => apply((doc, from) => insertLinePrefix(doc, from, '## '))}>
-          {t('md.heading')}
-        </button>
-        <button type="button" onClick={() => apply((doc, from, to) => wrapSelection(doc, from, to, '**'))}>
-          {t('md.bold')}
-        </button>
-        <button type="button" onClick={() => apply((doc, from) => insertTable(doc, from, t('md.tableCol1'), t('md.tableCol2')))}>
-          {t('md.insertTable')}
-        </button>
+        {TOOLS.map((tool) => (
+          <button key={tool.icon} type="button" className="tool" aria-label={t(tool.label)} title={t(tool.label)} onClick={() => apply(tool.make)}>
+            <Icon name={tool.icon} size={17} />
+          </button>
+        ))}
       </div>
       <div ref={host} className="mdedit" />
     </>

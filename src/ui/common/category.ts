@@ -1,15 +1,28 @@
 import { colorOf } from '../../domain/colors';
-import { findCategory, type Category, type Label } from '../../domain/labels';
-import { t } from '../../i18n';
+import { findCategory, isBuiltin, type BuiltinId, type Category, type Label } from '../../domain/labels';
+import { t, type MsgKey } from '../../i18n';
 import { planner } from '../../state/planner';
 import type { MenuEntry } from './ContextMenu';
 
-/** A category's name: as the user wrote it, else the starting categories' translated names. */
+const BUILTIN_NAMES: Record<BuiltinId, MsgKey> = {
+  work: 'label.work',
+  personal: 'label.personal',
+  health: 'label.health',
+  study: 'label.study',
+  family: 'label.family',
+  social: 'label.social',
+  home: 'label.home',
+  finance: 'label.finance',
+  hobby: 'label.hobby',
+  travel: 'label.travel',
+};
+
+/** A built-in category's translated name (what it shows until renamed). */
+export const builtinName = (id: Label) => (isBuiltin(id) ? t(BUILTIN_NAMES[id]) : undefined);
+
+/** A category's name: as the user wrote it, else the built-in categories' translated names. */
 export function categoryName(c: Category): string {
-  if (c.name.trim()) return c.name.trim();
-  if (c.id === 'work') return t('label.work');
-  if (c.id === 'personal') return t('label.personal');
-  return t('cat.untitled');
+  return c.name.trim() || builtinName(c.id) || t('cat.untitled');
 }
 
 /** The category with id `id`, as currently defined (undefined once deleted). */

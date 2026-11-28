@@ -372,6 +372,22 @@ export const en = {
   'tpl.eventTitleHint': 'Same as the name',
   'tpl.length': 'Length',
   'tpl.look': 'Color and category',
+  'notes.title': 'Notes',
+  'label.health': 'Health',
+  'label.study': 'Study',
+  'label.family': 'Family',
+  'label.social': 'Friends',
+  'label.home': 'Home',
+  'label.finance': 'Money',
+  'label.hobby': 'Hobby',
+  'label.travel': 'Travel',
+  'cat.suggested': 'Add suggested categories',
+  'md.column': 'Column',
+  'md.addColumn': 'Add column',
+  'tpl.search': 'Search templates',
+  'tpl.noMatch': 'No templates match',
+  'tpl.deleteOne': 'Delete template',
+  'md.deleteColumn': 'Delete column',
 };
 
 export type MsgKey = keyof typeof en;

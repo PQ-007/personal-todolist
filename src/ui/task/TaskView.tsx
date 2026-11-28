@@ -1,8 +1,7 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { colorVars } from '../../domain/colors';
 import { addDays, addMin, hm, sameDay } from '../../domain/dates';
-import { moveListItem } from '../../domain/markdown/lists';
-import { countTasks, toggleTaskLine } from '../../domain/markdown/tasks';
+import { countTasks } from '../../domain/markdown/tasks';
 import { parseRule } from '../../domain/recurrence';
 import type { Task } from '../../domain/types';
 import { fmtDate, fmtDuration, t } from '../../i18n';
@@ -11,11 +10,13 @@ import { Dialog } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { LabelTag } from '../common/LabelTag';
 import { isTyping, shortcutKey } from '../common/keys';
-import { MarkdownView } from '../markdown/MarkdownView';
 import { deleteTask, repeats } from './recurring';
 import { remindersText } from './reminderText';
 import { describeRepeat } from './repeatText';
 import { TagChip } from '../common/TagChip';
+
+// CodeMirror loads with the first notes shown.
+const MarkdownEditor = lazy(() => import('../markdown/MarkdownEditor'));
 
 const DATE: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' };
 
@@ -34,10 +35,38 @@ function whenText(task: Task): string {
   return `${fmtDate(task.start, DATE)} ${hm(task.start)} – ${fmtDate(task.end, DATE)} ${hm(task.end)} · ${len}`;
 }
 
-/** The read view of a task: big title, when, label, checklist progress and live notes. */
+/** Notes typed in the view are saved this long after typing stops (or on leaving them), not per key. */
+const SAVE_MS = 1500;
+
+/** The read view of a task: big title, when, label, checklist progress and notes written in place. */
 export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit: () => void }) {
   usePlanner();
   const task = planner.find(id);
+
+  // The notes as typed. A change from elsewhere (another device, a tick in the sidebar) is taken
+  // in only while nothing typed here is waiting to be saved.
+  const [draft, setDraft] = useState(task?.description ?? '');
+  const [base, setBase] = useState(task?.description ?? '');
+  if (task && task.description !== base) {
+    if (draft === base) setDraft(task.description);
+    setBase(task.description);
+  }
+  const pending = useRef<{ text: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const flush = useCallback(() => {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    const cur = planner.find(id);
+    if (cur && cur.description !== p.text) void planner.patch(id, { description: p.text });
+  }, [id]);
+  // Closing the view saves what's waiting.
+  useEffect(() => flush, [flush]);
+  const onNotes = (text: string) => {
+    setDraft(text);
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = { text, timer: setTimeout(flush, SAVE_MS) };
+  };
 
   useEffect(() => {
     if (!task) onClose();
@@ -57,7 +86,7 @@ export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => v
   }, [id, seriesKey]);
   if (!task) return null;
 
-  const { t: total, d: done } = countTasks(task.description);
+  const { t: total, d: done } = countTasks(draft);
   const pct = total ? Math.round((done / total) * 100) : 0;
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -139,18 +168,16 @@ export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => v
               </div>
             </div>
           )}
-          {task.description.trim() ? (
-            <div className="tv-notes">
-              <MarkdownView
-                source={task.description}
-                onToggle={(line) => void planner.patch(task.id, { description: toggleTaskLine(task.description, line) })}
-                onMove={(from, to, place) => void planner.patch(task.id, { description: moveListItem(task.description, from, to, place) })}
-                onEdit={(description) => void planner.patch(task.id, { description })}
-              />
-            </div>
-          ) : (
-            <p className="tv-empty">{t('view.noNotes')}</p>
-          )}
+          <div
+            className="tv-notes"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) flush();
+            }}
+          >
+            <Suspense fallback={<div className="mdedit" />}>
+              <MarkdownEditor value={draft} onChange={onNotes} />
+            </Suspense>
+          </div>
         </div>
 
         <footer className="tv-foot">

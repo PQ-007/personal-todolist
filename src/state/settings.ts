@@ -1,4 +1,4 @@
-import { cleanCategories, isLabel, type Category, type LabelFilter } from '../domain/labels';
+import { cleanCategories, isLabel, missingBuiltins, type Category, type LabelFilter } from '../domain/labels';
 import { clampSpan, type View } from '../domain/views';
 
 export type Mode = 'demo' | 'google';
@@ -57,16 +57,34 @@ export const loadFilter = (): LabelFilter => {
 export const saveFilter = (f: LabelFilter) => write(FILTER_KEY, f);
 
 const CATEGORIES_KEY = 'planner_categories';
-/** The categories, as edited in Settings; Work and Personal until then. */
+/** Which set of built-in categories a saved list has been given (2: the ten of BUILTIN_CATEGORIES). */
+const CATEGORIES_VERSION_KEY = 'planner_categories_v';
+const CATEGORIES_VERSION = '2';
+
+export const saveCategories = (list: Category[]) => {
+  write(CATEGORIES_KEY, JSON.stringify(list));
+  write(CATEGORIES_VERSION_KEY, CATEGORIES_VERSION);
+};
+
+/**
+ * The categories, as edited in Settings; the built-in ones until then. A list saved before the
+ * newer built-in categories existed gets them added once; deleting them afterwards sticks.
+ */
 export function loadCategories(): Category[] {
   try {
     const raw = read(CATEGORIES_KEY);
-    return cleanCategories(raw == null ? undefined : JSON.parse(raw));
+    if (raw == null) return cleanCategories(undefined);
+    const list = cleanCategories(JSON.parse(raw));
+    if (read(CATEGORIES_VERSION_KEY) !== CATEGORIES_VERSION) {
+      const next = [...list, ...missingBuiltins(list)];
+      saveCategories(next);
+      return next;
+    }
+    return list;
   } catch {
     return cleanCategories(undefined);
   }
 }
-export const saveCategories = (list: Category[]) => write(CATEGORIES_KEY, JSON.stringify(list));
 
 const VIEWS: View[] = ['day', 'workweek', 'week', 'month', 'year'];
 export function loadView(): { view: View; span: number } {

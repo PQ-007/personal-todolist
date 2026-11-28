@@ -49,7 +49,7 @@ export const starterTable = (col1: string, col2: string) => [formatRow([col1, co
 
 /**
  * Inserts a starter table as its own block after the line at `pos` (blank lines around it as
- * needed), with the caret in its first empty cell.
+ * needed, and always a blank line after it), with the caret in its first empty cell.
  */
 export function insertTable(doc: string, pos: number, col1: string, col2: string): Edit {
   const end = doc.indexOf('\n', pos) === -1 ? doc.length : doc.indexOf('\n', pos);
@@ -57,8 +57,36 @@ export function insertTable(doc: string, pos: number, col1: string, col2: string
   const lineEmpty = !doc.slice(start, end).trim();
   const before = lineEmpty ? (start > 0 && doc.slice(0, start).trim() && !doc.slice(0, start).endsWith('\n\n') ? '\n' : '') : '\n\n';
   const table = starterTable(col1, col2);
-  const after = doc.slice(end).startsWith('\n\n') || end === doc.length ? '' : '\n';
+  // A blank line after the table, so there's somewhere to keep writing below it (a line right
+  // under a table would count as one of its rows).
+  const rest = doc.slice(end);
+  const after = rest.startsWith('\n\n') ? '' : rest.startsWith('\n') ? '\n' : '\n\n';
   const text = before + table + after;
   const firstCell = before.length + table.indexOf('\n', table.indexOf('\n') + 1) + 3;
   return { from: end, to: end, text, caret: end + firstCell };
+}
+
+/** Adds a column at the end of the table whose lines are `table` (header, separator, rows), headed `label`. */
+export function addTableColumn(table: string, label: string): string {
+  return splitLines(table)
+    .map((ln, i) => {
+      if (!ln.includes('|')) return ln;
+      const raw = splitRow(ln);
+      raw.push(i === 0 ? escapeCell(label) : i === 1 ? '---' : '');
+      return formatRow(raw);
+    })
+    .join('\n');
+}
+
+/** Removes column `col` from the table whose lines are `table`. A table keeps at least one column. */
+export function deleteTableColumn(table: string, col: number): string {
+  return splitLines(table)
+    .map((ln) => {
+      if (!ln.includes('|')) return ln;
+      const raw = splitRow(ln);
+      if (raw.length <= 1 || col >= raw.length) return ln;
+      raw.splice(col, 1);
+      return formatRow(raw);
+    })
+    .join('\n');
 }

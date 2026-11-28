@@ -9,7 +9,7 @@ import type { Template } from '../data/templateStore';
 import type { RoutineItem } from '../domain/routines';
 import { copyOf, placeCopy, weekCopies } from '../domain/clipboard';
 import { addDays, startOfDay } from '../domain/dates';
-import { findCategory, matchesFilter, newCategoryId, type Category, type Label, type LabelFilter } from '../domain/labels';
+import { findCategory, matchesFilter, missingBuiltins, newCategoryId, type Category, type Label, type LabelFilter } from '../domain/labels';
 import type { StackItem } from '../domain/stack';
 import type { NewTask, Task } from '../domain/types';
 import { clampSpan, sameRange, stepDay, visibleRange, type View } from '../domain/views';
@@ -280,6 +280,10 @@ export class Planner {
     if (!c) return;
     list.splice(Math.max(0, Math.min(to, list.length)), 0, c);
     this.setCategories(list);
+  }
+  /** Adds the built-in categories that are missing (deleted, or saved before they existed). */
+  addBuiltinCategories() {
+    this.setCategories([...this.state.categories, ...missingBuiltins(this.state.categories)]);
   }
   /** Removes a category. Its tasks keep their colors and simply have no category any more. */
   removeCategory(id: Label) {

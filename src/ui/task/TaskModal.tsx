@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { applyDateHint, parseDateHint } from '../../domain/dateHint';
-import { toggleTaskLine } from '../../domain/markdown/tasks';
 import { DEFAULT_MINUTES, LENGTHS } from '../../domain/stack';
 import { isMultiDay, rangeFromForm, type WhenForm } from '../../domain/when';
 import { t as tr } from '../../i18n';
@@ -11,7 +10,7 @@ import { isImeKey } from '../common/ime';
 import { DateHintBar } from './DateHintBar';
 import { initialDraft, withTemplate, type Draft, type ModalTarget } from './draft';
 import { LabelPicker } from './LabelPicker';
-import { NotesTabs } from './NotesTabs';
+import { NotesEditor } from './NotesEditor';
 import { deleteTask } from './recurring';
 import { RepeatDialog } from './RepeatDialog';
 import { saveDraft } from './saveDraft';
@@ -75,14 +74,6 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
       onClose,
       () => titleRef.current?.focus(),
     );
-
-  /** Ticking a checklist item saves at once (unless the task is new). */
-  const toggleLine = (line: number) => {
-    const description = toggleTaskLine(draft.description, line);
-    setDraft((d) => ({ ...d, description }));
-    if (task) void planner.patch(task.id, { description });
-    else setDirty(true);
-  };
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !isImeKey(e)) {
@@ -192,7 +183,7 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
             />
           </label>
 
-          <NotesTabs value={draft.description} onChange={(description) => change({ description })} onToggle={toggleLine} />
+          <NotesEditor value={draft.description} onChange={(description) => change({ description })} />
 
           <div className="mfoot">
             <TemplateButton

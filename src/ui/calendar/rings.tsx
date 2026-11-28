@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { colorOf } from '../../domain/colors';
+import { strongColorOf } from '../../domain/colors';
 import { addDays, startOfDay, ymd } from '../../domain/dates';
 import type { Task } from '../../domain/types';
 
@@ -36,7 +36,8 @@ export function ringGradient(tasks: Task[]): string {
   return `conic-gradient(${stops.join(',')})`;
 }
 
-const arcColor = (t: Task) => (t.done ? `color-mix(in srgb,${colorOf(t.colorId)} 35%,transparent)` : colorOf(t.colorId));
+// Rings use the colors at full strength: a thin ring in a soft tone would barely show.
+const arcColor = (t: Task) => (t.done ? `color-mix(in srgb,${strongColorOf(t.colorId)} 40%,transparent)` : strongColorOf(t.colorId));
 
 /**
  * The rings of a day: one full ring per task in its color, stacked outward from the date in

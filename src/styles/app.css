@@ -7,6 +7,8 @@
   --line:#1f1f1f; --line2:#2e2e2e;
   --text:#f2f2f2; --muted:#9b9b9b; --faint:#5e5e5e;
   --accent:#f5f5f5; --on-accent:#0a0a0a; --danger:#ff6b6b; --ok:#4fc38a;
+  /* the one color in the chrome: today's date */
+  --today:#ff7a59;
   --work:#7aa2ff; --personal:#f08fb8;
   --r-sm:6px; --r:10px; --r-lg:14px;
   --pop:0 18px 48px rgba(0,0,0,.45),0 0 0 1px var(--line2);
@@ -23,6 +25,7 @@
   --text:#111111; --muted:#5c5c5c; --faint:#8c8c8c;
   --side:#fafafa; --shade:#f7f7f7; --backdrop:rgba(0,0,0,.28);
   --accent:#111111; --on-accent:#fff; --danger:#d03b3b; --ok:#1f9d5c;
+  --today:#d9461f;
   --work:#2f5fd6; --personal:#c0457a;
   --pop:0 18px 48px rgba(0,0,0,.14),0 0 0 1px var(--line2);
   color-scheme:light;
@@ -65,7 +68,7 @@ kbd{font:500 11px/1 var(--font);color:var(--faint);border:1px solid var(--line2)
 .donebtn{width:16px;height:16px;flex:none;border-radius:50%;border:1.5px solid var(--c,var(--muted));background:transparent;padding:0;display:grid;place-items:center}
 .donebtn:hover{background:color-mix(in srgb,var(--c,var(--accent)) 20%,transparent)}
 .donebtn.on{background:var(--c,var(--accent));border-color:var(--c,var(--accent))}
-.donebtn.on::after{content:"";width:4px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.donebtn.on::after{content:"";width:4px;height:7px;border:solid #0a0a0a;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
 
 /* labels and tags */
 .lbl{--lc:var(--accent);display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;line-height:1;padding:3px 8px 3px 7px;border-radius:99px;white-space:nowrap;color:color-mix(in srgb,var(--lc) 80%,var(--text));background:color-mix(in srgb,var(--lc) 14%,transparent)}
@@ -311,12 +314,13 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 /* a dot under the number marks a day with tasks */
 /* A day with tasks is ringed by arcs, one per task in its color (see calendar/rings.tsx). */
 /* Rings stack outward from the date: ring k sits k steps out (--rw thick, --rstep apart). */
-.ring{--rw:1.5px;--rstep:2.5px;position:absolute;inset:calc(-1px - var(--k,0) * var(--rstep));border-radius:50%;background:var(--ring);pointer-events:none;
+.ring{--rw:2px;--rstep:3px;position:absolute;inset:calc(-1px - var(--k,0) * var(--rstep));border-radius:50%;background:var(--ring);pointer-events:none;
   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--rw) - .5px),#000 calc(100% - var(--rw)));mask:radial-gradient(farthest-side,transparent calc(100% - var(--rw) - .5px),#000 calc(100% - var(--rw)))}
 /* Kept quiet: past days fade so today and what's ahead stand out. */
-.mini-day.past .ring{opacity:.35}
-.mini-day.sel span{color:var(--text);font-weight:600;background:var(--line2)}
-.mini-day.today span{background:var(--accent);color:var(--on-accent);font-weight:600}
+.mini-day.past .ring{opacity:.6}
+/* Selected: a faint tint. Today: just its number in the today color (no fill, so rings stay readable). */
+.mini-day.sel span{color:var(--text);font-weight:600;background:color-mix(in srgb,var(--text) 9%,transparent)}
+.mini-day.today span{color:var(--today);font-weight:700}
 
 /* to-do stack */
 .stack{display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line);transition:background .15s,box-shadow .15s}
@@ -489,10 +493,19 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .prog span{width:90px;height:5px;border-radius:99px;background:var(--line);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--accent)}
 .mbody{overflow:auto;min-height:180px;max-height:50vh;flex:1}
+/* notes: one live-rendered editor, no write/preview tabs */
+.notes{display:flex;flex-direction:column;min-height:0}
+.notes-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;min-height:22px}
+.notes-title{font-size:12.5px;font-weight:500;color:var(--muted)}
+.notes .mdedit{max-height:55vh;overflow:auto}
 .toolbar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .lblopt.cat .lbl-dot{background:var(--lc)}
 .lblopt.cat.on{color:var(--text);border-color:var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent)}
 .toolbar button{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:3px 9px;font-size:12.5px}
+.toolbar .tool{display:grid;place-items:center;width:30px;height:28px;padding:0;border:0;background:transparent;color:var(--muted);border-radius:6px}
+.toolbar .tool:hover{color:var(--text);background:var(--hover)}
+.toolbar .tool:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.toolbar:has(.tool){gap:2px;margin-bottom:4px}
 /* live-preview markdown editor (CodeMirror) */
 .mdedit{min-height:260px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);cursor:text}
 .mdedit:focus-within{border-color:var(--accent)}
@@ -520,6 +533,41 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .cm-md-num{color:var(--muted)}
 .cm-md-check{width:15px;height:15px;margin:0 4px 0 0;vertical-align:-2px;accent-color:var(--accent);cursor:pointer}
 .cm-md-done{text-decoration:line-through;color:var(--muted)}
+/* tables in the editor: drawn as tables, as aligned source while the cursor is in one */
+.cm-md-tablewrap{padding:4px 14px;overflow-x:auto}
+.cm-md-table{border-collapse:separate;border-spacing:0;min-width:60%;font-size:.95em;line-height:1.45;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:text}
+.cm-md-table th,.cm-md-table td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left}
+.cm-md-table th + th,.cm-md-table td + td{border-left:1px solid var(--line)}
+.cm-md-table th{font-weight:600;font-size:.92em;color:var(--muted);background:var(--panel2)}
+.cm-md-table tbody tr:last-child td{border-bottom:0}
+.cm-md-table tbody tr:hover{background:var(--hover)}
+.cm-md-table tr.done td:not(.cm-md-checkcell){text-decoration:line-through;color:var(--muted)}
+/* A done row: tinted green, with a green tick. */
+.cm-md-table tr.done td,.md-table tr.done td{background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.cm-md-table tr.done .cm-md-check,.md-table tr.done .md-checkcell input{accent-color:var(--ok)}
+.cm-md-table tbody tr.done:hover td,.md-table tbody tr.done:hover td{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.cm-md-table code{font:.88em var(--mono);background:var(--panel2);border-radius:4px;padding:1px 4px}
+.cm-md-table a{color:var(--accent)}
+.cm-md-checkcell{text-align:center!important}
+.cm-md-checkcell .cm-md-check{margin:0}
+.cm-md-table td,.cm-md-table th{cursor:text}
+.cm-md-table td.editing,.cm-md-table th.editing{padding:2px 4px}
+.cm-md-cellinput{width:100%;min-width:4em;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;outline:0}
+.cm-md-table td{position:relative}
+.cm-md-table td:last-child{padding-right:28px}
+.cm-md-rowdel{position:absolute;top:50%;right:4px;width:20px;height:20px;margin-top:-10px;border:0;padding:0;border-radius:5px;background:none;color:var(--faint);font-size:15px;line-height:1;opacity:0;cursor:pointer}
+.cm-md-table tr:hover .cm-md-rowdel{opacity:1}
+.cm-md-rowdel:hover{color:var(--danger);background:var(--hover)}
+.cm-md-table th{position:relative}
+.cm-md-table th:has(.cm-md-coldel){padding-right:24px}
+.cm-md-coldel{position:absolute;top:50%;right:3px;width:18px;height:18px;margin-top:-9px;border:0;padding:0;border-radius:5px;background:var(--panel2);color:var(--faint);font-size:14px;line-height:1;opacity:0;cursor:pointer}
+.cm-md-table th:hover .cm-md-coldel{opacity:1}
+.cm-md-coldel:hover{color:var(--danger);background:var(--hover)}
+@media (hover:none){.cm-md-coldel{opacity:.6}}
+@media (hover:none){.cm-md-rowdel{opacity:.6}}
+.cm-md-tabletools{display:flex;gap:6px;margin-top:5px}
+.cm-md-tabletools button{border:1px dashed var(--line2);background:none;color:var(--muted);border-radius:6px;padding:2px 9px;font-size:12px;cursor:pointer}
+.cm-md-tabletools button:hover{color:var(--text);border-color:var(--muted)}
 .mfoot{display:flex;gap:10px;align-items:center}
 .mfoot .hint{font-size:12px;color:var(--faint);flex:1;text-align:right}
 
@@ -606,7 +654,15 @@ dialog.tview{width:min(1040px,94vw);min-height:min(600px,86vh);max-height:90vh;o
 .pbar{height:5px;border-radius:99px;background:var(--line);overflow:hidden}
 .pbar i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
 .tv-progress .pbar i{background:linear-gradient(90deg,var(--c),var(--c2,var(--c)))}
-.tv-notes{font-size:17px;line-height:1.7}
+.tv-notes{font-size:16px;line-height:1.7}
+/* In the task view the notes read like a page: no box, written in place. */
+.tv-notes .mdedit{border:0;background:transparent;min-height:160px}
+.tv-notes .mdedit .cm-editor{min-height:160px;font-size:16px}
+.tv-notes .mdedit .cm-line{padding:0}
+.tv-notes .cm-md-tablewrap{padding:4px 0}
+.tv-notes .cm-md-check{width:17px;height:17px;accent-color:var(--c,var(--accent))}
+.tv-notes .toolbar{opacity:.55;transition:opacity .15s}
+.tv-notes:focus-within .toolbar,.tv-notes .toolbar:hover{opacity:1}
 .tv-notes .md{max-width:none;padding:0}
 .tv-notes .md li.task{margin:6px 0}
 .tv-notes .md li.task label{gap:12px}
@@ -628,7 +684,7 @@ dialog.tpldialog{width:min(720px,96vw)}
 .tpl .st-field input,.tpl .st-field select{font-family:var(--font);font-size:14px}
 .tpl .st-field select{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;color:var(--text);height:37px}
 .tpl-len{flex:none;width:9.5em}
-.tpl .mbody{min-height:180px}
+.tpl .notes .mdedit{min-height:200px}
 .st{display:flex;flex-direction:column;min-height:0}
 .st-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 4px 24px}
 .st-head h2{margin:0;font-size:18px;font-weight:600}
@@ -638,18 +694,24 @@ dialog.tpldialog{width:min(720px,96vw)}
 .st-block{padding:16px 0 8px}
 .st-block h3{margin-bottom:10px}
 /* categories */
-.cats{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:4px}
-.cat-row{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 2px;border-radius:8px;position:relative}
+.cats{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+@media (max-width:520px){.cats{grid-template-columns:minmax(0,1fr)}}
+.cat-row{display:flex;align-items:center;gap:6px;padding:1px 2px 1px 0;border-radius:7px;position:relative}
 .cat-row:hover{background:var(--hover)}
 .cat-row.dragging{opacity:.4}
 .cat-row.drop-before::before,.cat-end.drop-before::before{content:"";position:absolute;left:4px;right:4px;top:-3px;height:2px;border-radius:2px;background:var(--accent)}
 .cat-end{position:relative;height:0}
-.cat-grip{display:grid;place-items:center;color:var(--faint);cursor:grab}
-.cat-sw{flex:none;width:22px;height:22px;border-radius:50%;border:0;padding:0;background:var(--lc);box-shadow:0 0 0 2px var(--panel),0 0 0 3px color-mix(in srgb,var(--lc) 50%,transparent)}
-.cat-row input{flex:1;min-width:0;height:30px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:14px;padding:0 8px}
+.cat-grip{display:grid;place-items:center;width:12px;color:var(--faint);cursor:grab;opacity:0}
+.cat-sw{flex:none;width:14px;height:14px;border-radius:50%;border:0;padding:0;background:var(--lc);box-shadow:0 0 0 2px var(--panel),0 0 0 3px color-mix(in srgb,var(--lc) 45%,transparent)}
+.cat-row input{flex:1;min-width:0;height:28px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:0 6px}
+.cat-row .iconbtn{width:26px;height:26px;opacity:0}
+/* A built-in category's translated name shows as a placeholder until renamed; it reads as the name. */
+.cat-row input::placeholder{color:var(--text);opacity:1}
+.cat-row:hover .cat-grip,.cat-row:hover .iconbtn,.cat-row .iconbtn:focus-visible,.cat-row:focus-within .iconbtn{opacity:1}
+@media (hover:none){.cat-row .iconbtn,.cat-grip{opacity:.6}}
 .cat-row input:hover{border-color:var(--line)}
 .cat-row input:focus{border-color:var(--accent);background:var(--bg);outline:0}
-.cat-add{margin:0 0 6px}
+.cat-actions{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
 .cat-hint{display:block;color:var(--muted);font-size:12px;line-height:1.5}
 .segmented{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--panel2)}
 .seg-opt{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap}
@@ -724,6 +786,27 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
 .pal-empty{padding:18px;color:var(--muted);text-align:center}
 
 /* context menu */
+/* template picker: search, then templates grouped by category as a grid of cards */
+.tplpick{position:fixed;z-index:60;width:min(460px,calc(100vw - 16px));max-height:min(520px,calc(100vh - 16px));display:flex;flex-direction:column;background:var(--panel);border-radius:12px;box-shadow:var(--pop);overflow:hidden}
+.tplpick-search{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--faint)}
+.tplpick-search input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:14px;outline:0}
+.tplpick-body{overflow:auto;padding:6px 10px 10px;min-height:0}
+.tplpick-group h3{margin:10px 4px 6px;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tplpick-group ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.tplpick-card{position:relative;border-radius:8px;background:linear-gradient(var(--c),var(--c)) left/3px 100% no-repeat,color-mix(in srgb,var(--c) 7%,var(--panel2))}
+.tplpick-card.on{background:linear-gradient(var(--c),var(--c)) left/3px 100% no-repeat,color-mix(in srgb,var(--c) 16%,var(--hover))}
+.tplpick-apply{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:6px 26px 6px 12px;border:0;background:none;color:var(--text);text-align:left;font-size:13px}
+.tplpick-dot{display:none}
+.tplpick-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.tplpick-len{flex:none;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tplpick-del{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:5px;background:none;color:var(--faint);opacity:0}
+.tplpick-card:hover .tplpick-del{opacity:1}
+.tplpick-del:hover{color:var(--danger);background:var(--hover)}
+.tplpick-card:hover .tplpick-len{visibility:hidden}
+.tplpick-empty{margin:16px 6px;color:var(--muted);font-size:13px}
+.tplpick-foot{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-top:1px solid var(--line)}
+.tplpick-foot .btn{font-size:12.5px}
+@media (max-width:520px){.tplpick-group ul{grid-template-columns:minmax(0,1fr)}}
 .ctxmenu{position:fixed;z-index:60;min-width:248px;padding:5px;background:var(--panel);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column}
 .ctxitem{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:6px 10px;border-radius:7px;font-size:13.5px;color:var(--text)}
 .ctxitem:hover:not(:disabled),.ctxitem:focus-visible{background:var(--hover);outline:none}
@@ -816,7 +899,7 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
    faint pastels), and a hairline plus soft shadow so white cards stand off the grey sidebars.
    ========================================================================== */
 :root[data-theme="light"] .card,:root[data-theme="light"] .chip,:root[data-theme="light"] .mchip.allday,:root[data-theme="light"] .f-allday li{
-  background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,#fff),color-mix(in srgb,var(--c2,var(--c)) 12%,#fff));color:color-mix(in srgb,var(--c) 42%,#111111)}
+  background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,#fff),color-mix(in srgb,var(--c2,var(--c)) 12%,#fff));color:color-mix(in srgb,var(--c) 34%,#111111)}
 :root[data-theme="light"] .card:hover,:root[data-theme="light"] .chip:hover{background:linear-gradient(120deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c2,var(--c)) 18%,#fff))}
 :root[data-theme="light"] .spine{background:color-mix(in srgb,var(--c) 40%,transparent)}
 :root[data-theme="light"] .card.isdone,:root[data-theme="light"] .chip.done{opacity:1;filter:none;background:#fff;color:var(--faint);box-shadow:inset 0 0 0 1px var(--line)}

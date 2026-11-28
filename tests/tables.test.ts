@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown, splitRow } from '../src/domain/markdown/parse';
-import { addTableRow, deleteTableRow, insertTable, moveTableRow, setTableCell } from '../src/domain/markdown/tables';
+import { addTableColumn, addTableRow, deleteTableColumn, deleteTableRow, insertTable, moveTableRow, setTableCell } from '../src/domain/markdown/tables';
 
 const md = ['Before', '', '| Item | Qty | ✓ |', '| --- | :-: | :-: |', '| Rice | 1 | [ ] |', '| Eggs | 10 | [x] |', '| Tea |  | [ ] |', '', '- [ ] after'].join('\n');
 
@@ -49,8 +49,16 @@ describe('markdown tables', () => {
     const doc = 'Notes';
     const e = insertTable(doc, 2, 'Item', 'Notes');
     const out = doc.slice(0, e.from) + e.text + doc.slice(e.to);
-    expect(out).toBe('Notes\n\n| Item | Notes |\n| --- | --- |\n|  |  |\n|  |  |');
+    expect(out).toBe('Notes\n\n| Item | Notes |\n| --- | --- |\n|  |  |\n|  |  |\n\n');
     expect(out.slice(e.caret - 2, e.caret)).toBe('| ');
     expect(parseMarkdown(out).some((b) => b.t === 'table')).toBe(true);
+  });
+
+  it('adds and deletes columns, keeping at least one', () => {
+    const table = '| A | B |\n| --- | :-: |\n| 1 | 2 |';
+    const wider = addTableColumn(table, 'C');
+    expect(wider).toBe('| A | B | C |\n| --- | :-: | --- |\n| 1 | 2 |  |');
+    expect(deleteTableColumn(wider, 0)).toBe('| B | C |\n| :-: | --- |\n| 2 |  |');
+    expect(deleteTableColumn('| A |\n| --- |\n| 1 |', 0)).toBe('| A |\n| --- |\n| 1 |');
   });
 });

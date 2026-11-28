@@ -1,9 +1,9 @@
 import { useState, type CSSProperties } from 'react';
 import { COLOR_IDS, colorOptions } from '../../domain/colors';
-import type { Category } from '../../domain/labels';
+import { missingBuiltins, type Category } from '../../domain/labels';
 import { t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
-import { categoryColor, categoryName } from '../common/category';
+import { builtinName, categoryColor, categoryName } from '../common/category';
 import { confirmDialog } from '../common/confirm';
 import { ContextMenu, type MenuState } from '../common/ContextMenu';
 import { Icon } from '../common/Icon';
@@ -86,7 +86,7 @@ export function CategoryEditor() {
             <input
               type="text"
               value={c.name}
-              placeholder={c.id === 'work' || c.id === 'personal' ? categoryName({ ...c, name: '' }) : t('cat.newName')}
+              placeholder={builtinName(c.id) ?? t('cat.newName')}
               aria-label={t('cat.name')}
               maxLength={40}
               autoComplete="off"
@@ -100,10 +100,18 @@ export function CategoryEditor() {
         ))}
         {over === categories.length && <li className="cat-end drop-before" aria-hidden="true" />}
       </ul>
-      <button type="button" className="btn ghost cat-add" onClick={add}>
-        <Icon name="plus" size={16} />
-        {t('cat.add')}
-      </button>
+      <div className="cat-actions">
+        <button type="button" className="btn ghost cat-add" onClick={add}>
+          <Icon name="plus" size={16} />
+          {t('cat.add')}
+        </button>
+        {missingBuiltins(categories).length > 0 && (
+          <button type="button" className="btn ghost cat-add" onClick={() => planner.addBuiltinCategories()}>
+            <Icon name="magic" size={16} />
+            {t('cat.suggested')}
+          </button>
+        )}
+      </div>
       <small className="cat-hint">{t('cat.hint')}</small>
       {menu && <ContextMenu menu={menu} onClose={() => setMenu(null)} />}
     </>

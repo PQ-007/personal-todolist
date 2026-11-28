@@ -1,7 +1,6 @@
 import { useState, type CSSProperties, type MouseEvent } from 'react';
 import { colorOf, colorOptions, DEFAULT_COLOR } from '../../domain/colors';
 import type { Label } from '../../domain/labels';
-import { toggleTaskLine } from '../../domain/markdown/tasks';
 import { LENGTHS } from '../../domain/stack';
 import { formatTags, parseTagField } from '../../domain/tags';
 import { fmtDuration, t } from '../../i18n';
@@ -12,7 +11,7 @@ import { Dialog } from '../common/Dialog';
 import { Icon } from '../common/Icon';
 import { isImeKey } from '../common/ime';
 import { LabelTag } from '../common/LabelTag';
-import { NotesTabs } from '../task/NotesTabs';
+import { NotesEditor } from '../task/NotesEditor';
 
 /** The lengths offered: the usual ones plus the template's own. */
 const lengthsFor = (minutes: number) => [...new Set([...LENGTHS, minutes])].sort((a, b) => a - b);
@@ -133,7 +132,7 @@ export function TemplateDialog({ template, onClose }: { template?: Template; onC
             <span>{t('tags.label')}</span>
             <input type="text" value={tagsText} placeholder={t('tags.placeholder')} autoComplete="off" spellCheck={false} onChange={(e) => setTagsText(e.target.value)} />
           </label>
-          <NotesTabs value={description} onChange={setDescription} onToggle={(line) => setDescription((d) => toggleTaskLine(d, line))} />
+          <NotesEditor value={description} onChange={setDescription} />
         </div>
         <footer className="st-foot">
           {template && (

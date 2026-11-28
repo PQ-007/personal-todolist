@@ -38,7 +38,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-workout',
     colorId: '10',
-    label: 'personal',
+    label: 'health',
     minutes: 60,
     text: {
       en: {
@@ -123,7 +123,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-groceries',
     colorId: '5',
-    label: 'personal',
+    label: 'home',
     minutes: 45,
     text: {
       en: {
@@ -143,7 +143,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-study',
     colorId: '7',
-    label: 'personal',
+    label: 'study',
     minutes: 60,
     text: {
       en: {
@@ -218,7 +218,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-run',
     colorId: '10',
-    label: 'personal',
+    label: 'health',
     minutes: 45,
     text: {
       en: { name: 'Run', notes: '- [ ] Warm up 5 min\n- [ ] Cool down and stretch\n\n| Distance | Time | Pace | Feel |\n| --- | :-: | :-: | --- |\n|  |  |  |  |' },
@@ -229,7 +229,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-meditate',
     colorId: '7',
-    label: 'personal',
+    label: 'health',
     minutes: 15,
     text: {
       en: { name: 'Meditation', notes: '- [ ] Phone on silent\n- [ ] 10 min breathing\n- [ ] One line on how I feel' },
@@ -240,7 +240,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-reading',
     colorId: '1',
-    label: 'personal',
+    label: 'hobby',
     minutes: 30,
     text: {
       en: { name: 'Reading', notes: '**Book:** \n\n- [ ] 20 pages\n- [ ] Note one idea worth keeping' },
@@ -251,7 +251,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-language',
     colorId: '3',
-    label: 'personal',
+    label: 'study',
     minutes: 30,
     text: {
       en: { name: 'Language practice', notes: '- [ ] Review yesterday\'s words\n- [ ] 10 new words\n- [ ] Listen and repeat 10 min\n- [ ] Write 3 sentences' },
@@ -262,7 +262,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-clean',
     colorId: '5',
-    label: 'personal',
+    label: 'home',
     minutes: 60,
     text: {
       en: { name: 'Cleaning', notes: '| Room | Task | ✓ |\n| --- | --- | :-: |\n| Kitchen | Counters and sink | [ ] |\n| Bathroom | Sink and mirror | [ ] |\n| Living room | Tidy and vacuum | [ ] |\n| Bedroom | Change the sheets | [ ] |' },
@@ -273,7 +273,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-mealprep',
     colorId: '2',
-    label: 'personal',
+    label: 'home',
     minutes: 90,
     text: {
       en: { name: 'Meal prep', notes: '| Meal | Main | Side | ✓ |\n| --- | --- | --- | :-: |\n| Mon |  |  | [ ] |\n| Tue |  |  | [ ] |\n| Wed |  |  | [ ] |\n\n- [ ] Containers washed\n- [ ] Label with the day' },
@@ -284,7 +284,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-budget',
     colorId: '11',
-    label: 'personal',
+    label: 'finance',
     minutes: 30,
     text: {
       en: { name: 'Budget check', notes: '| Category | Planned | Spent | OK |\n| --- | :-: | :-: | :-: |\n| Food |  |  | [ ] |\n| Transport |  |  | [ ] |\n| Bills |  |  | [ ] |\n| Fun |  |  | [ ] |\n\n- [ ] Move savings' },
@@ -295,7 +295,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-doctor',
     colorId: '11',
-    label: 'personal',
+    label: 'health',
     minutes: 60,
     text: {
       en: { name: 'Doctor appointment', notes: '- [ ] ID and insurance card\n- [ ] List of medicines\n- [ ] Questions written down\n\n## Notes\n' },
@@ -306,7 +306,7 @@ const EXAMPLES: Example[] = [
   {
     id: 'ex-call',
     colorId: '4',
-    label: 'personal',
+    label: 'family',
     minutes: 30,
     text: {
       en: { name: 'Call family', notes: '- [ ] Ask how they are\n- [ ] Share one piece of news\n- [ ] Plan the next meetup' },

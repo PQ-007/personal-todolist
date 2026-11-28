@@ -3,7 +3,7 @@
  * put in a category takes its color, and can still be given another one.
  *
  * A task stores only the category's id, so renaming a category or changing its color never
- * touches the tasks. "work" and "personal" are the categories everyone starts with.
+ * touches the tasks. The built-in categories (BUILTIN_CATEGORIES) are what everyone starts with.
  */
 export type Label = string;
 /** Which tasks to show: everything, or one category. Tasks without one only show under "all". */
@@ -17,10 +17,26 @@ export interface Category {
   colorId: string;
 }
 
-export const DEFAULT_CATEGORIES: readonly Category[] = [
+/** Ready-made categories, each in its own color; shown with translated names until renamed. */
+export const BUILTIN_CATEGORIES: readonly Category[] = [
   { id: 'work', name: '', colorId: '9' },
   { id: 'personal', name: '', colorId: '4' },
+  { id: 'health', name: '', colorId: '10' },
+  { id: 'study', name: '', colorId: '3' },
+  { id: 'family', name: '', colorId: '6' },
+  { id: 'social', name: '', colorId: '7' },
+  { id: 'home', name: '', colorId: '5' },
+  { id: 'finance', name: '', colorId: '2' },
+  { id: 'hobby', name: '', colorId: '1' },
+  { id: 'travel', name: '', colorId: '11' },
 ];
+export type BuiltinId = 'work' | 'personal' | 'health' | 'study' | 'family' | 'social' | 'home' | 'finance' | 'hobby' | 'travel';
+export const isBuiltin = (id: Label): id is BuiltinId => BUILTIN_CATEGORIES.some((c) => c.id === id);
+
+export const DEFAULT_CATEGORIES = BUILTIN_CATEGORIES;
+
+/** The built-in categories missing from `list` (by id). */
+export const missingBuiltins = (list: readonly Category[]) => BUILTIN_CATEGORIES.filter((b) => !list.some((c) => c.id === b.id));
 
 const MAX_ID = 40;
 const MAX_CATEGORIES = 24;

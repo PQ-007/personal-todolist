@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanCategories, DEFAULT_CATEGORIES, newCategoryId } from '../src/domain/labels';
+import { BUILTIN_CATEGORIES, cleanCategories, DEFAULT_CATEGORIES, missingBuiltins, newCategoryId } from '../src/domain/labels';
 import { stepDay, visibleRange } from '../src/domain/views';
 import { weekReview } from '../src/domain/review';
 import type { Task } from '../src/domain/types';
@@ -18,6 +18,14 @@ describe('categories', () => {
       'junk',
     ];
     expect(cleanCategories(raw).map((c) => c.id)).toEqual(['c1', 'work']);
+  });
+
+  it('offers the built-in categories a saved list is missing', () => {
+    const saved = [{ id: 'work', name: 'Job', colorId: '9' }, { id: 'c1', name: 'Mine', colorId: '5' }];
+    const missing = missingBuiltins(saved).map((c) => c.id);
+    expect(missing).not.toContain('work');
+    expect(missing).toHaveLength(BUILTIN_CATEGORIES.length - 1);
+    expect(new Set(BUILTIN_CATEGORIES.map((c) => c.colorId)).size).toBe(BUILTIN_CATEGORIES.length);
   });
 
   it('makes ids that are not taken', () => {
@@ -55,5 +63,18 @@ describe('year view', () => {
 
   it('steps a year at a time', () => {
     expect(stepDay({ view: 'year', day: new Date(2026, 10, 28), span: 1 }, 1)).toEqual(new Date(2027, 10, 28));
+  });
+});
+
+describe('saved categories', () => {
+  it('get the newer built-in categories once, and deleting them afterwards sticks', async () => {
+    const { loadCategories, saveCategories } = await import('../src/state/settings');
+    localStorage.clear();
+    localStorage.setItem('planner_categories', JSON.stringify([{ id: 'work', name: 'Job', colorId: '9' }, { id: 'personal', name: '', colorId: '4' }]));
+    const first = loadCategories();
+    expect(first[0]).toEqual({ id: 'work', name: 'Job', colorId: '9' });
+    expect(first.map((c) => c.id)).toContain('health');
+    saveCategories(first.filter((c) => c.id !== 'health'));
+    expect(loadCategories().map((c) => c.id)).not.toContain('health');
   });
 });

@@ -2,7 +2,7 @@ import type { CSSProperties, MouseEvent } from 'react';
 import { addDays } from '../../domain/dates';
 import { findCategory, matchesFilter } from '../../domain/labels';
 import { MAX_SPAN, type View } from '../../domain/views';
-import { fmtDate, fmtRange, t, type MsgKey } from '../../i18n';
+import { fmtDate, fmtRange, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../../i18n';
 import { planner, usePlanner, type Mode, type PlannerState, type SyncState } from '../../state/planner';
 import type { Theme } from '../../state/settings';
 import type { MenuEntry, MenuState } from '../common/ContextMenu';
@@ -114,6 +114,13 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
             ]
           : []),
         { kind: 'separator' },
+        {
+          kind: 'chips',
+          label: t('set.language'),
+          value: getLang(),
+          options: (Object.keys(LANGS) as Lang[]).map((l) => ({ id: l, label: LANGS[l], title: LANGS[l] })),
+          onSelect: (l) => setLang(l as Lang),
+        },
         { label: t(theme === 'dark' ? 'theme.light' : 'theme.dark'), icon: theme === 'dark' ? 'sun' : 'moon', onSelect: onToggleTheme },
         { label: t('settings'), icon: 'settings', onSelect: onSettings },
       ],

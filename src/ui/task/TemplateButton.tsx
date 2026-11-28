@@ -1,14 +1,14 @@
-import { useState } from 'react';
-import { colorOf } from '../../domain/colors';
-import { fmtDuration, t as tr } from '../../i18n';
+import { useCallback, useState } from 'react';
+import { t as tr } from '../../i18n';
 import { planner, type Template } from '../../state/planner';
-import { ContextMenu, type MenuEntry, type MenuState } from '../common/ContextMenu';
 import { Icon } from '../common/Icon';
 import { canBeTemplate, templateFrom, type Draft } from './draft';
+import { TemplatePicker } from './TemplatePicker';
 
-/** The templates menu: apply one to the draft, save the draft as one, delete some, or bring the examples back. */
+/** The templates button: opens the picker to apply one to the draft, or save the draft as one. */
 export function TemplateButton({ draft, onApply }: { draft: Draft; onApply: (tpl: Template) => void }) {
-  const [menu, setMenu] = useState<MenuState | null>(null);
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const close = useCallback(() => setAnchor(null), []);
 
   const save = () => {
     const tpl = templateFrom(draft);
@@ -16,33 +16,20 @@ export function TemplateButton({ draft, onApply }: { draft: Draft; onApply: (tpl
     planner.toast(tr('tpl.saved', { name: tpl.name }));
   };
 
-  const open = (el: HTMLElement, deleting = false) => {
-    const list = planner.listTemplates();
-    const r = el.getBoundingClientRect();
-    const items: MenuEntry[] = deleting
-      ? list.map((tpl) => ({ label: tpl.name, icon: 'trash' as const, danger: true, onSelect: () => planner.removeTemplate(tpl.id) }))
-      : [
-          ...list.map((tpl) => ({
-            label: tpl.name,
-            color: colorOf(tpl.colorId),
-            hint: tpl.minutes ? fmtDuration(tpl.minutes) : undefined,
-            onSelect: () => onApply(tpl),
-          })),
-          ...(list.length ? [{ kind: 'separator' as const }] : []),
-          { label: tr('tpl.save'), icon: 'plus', disabled: !canBeTemplate(draft), onSelect: save },
-          ...(planner.missingExampleTemplates() ? [{ label: tr('tpl.examples'), icon: 'template' as const, onSelect: () => planner.addExampleTemplates() }] : []),
-          ...(list.length ? [{ label: tr('tpl.delete'), icon: 'trash' as const, onSelect: () => requestAnimationFrame(() => open(el, true)) }] : []),
-        ];
-    setMenu({ x: r.left, y: r.bottom + 4, label: tr('tpl.title'), items });
-  };
-
   return (
     <>
-      <button type="button" className="btn ghost" aria-haspopup="menu" title={tr('tpl.title')} onClick={(e) => open(e.currentTarget)}>
+      <button
+        type="button"
+        className="btn ghost"
+        aria-haspopup="dialog"
+        aria-expanded={!!anchor}
+        title={tr('tpl.title')}
+        onClick={(e) => setAnchor(anchor ? null : e.currentTarget.getBoundingClientRect())}
+      >
         <Icon name="template" size={16} />
         <span className="btn-label">{tr('tpl.title')}</span>
       </button>
-      {menu && <ContextMenu menu={menu} onClose={() => setMenu(null)} />}
+      {anchor && <TemplatePicker anchor={anchor} canSave={canBeTemplate(draft)} onApply={onApply} onSave={save} onClose={close} />}
     </>
   );
 }
