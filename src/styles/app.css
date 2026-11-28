@@ -468,6 +468,14 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .mtitle-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mmore{align-self:flex-start;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:500;padding:1px 6px;border-radius:5px}
 .mmore:hover{color:var(--text);background:var(--hover)}
+/* Phones: each task is a dot in its color, wrapping under the date; "+3" for the rest. */
+.month.compact .mcell{flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:4px 3px;padding:4px 3px}
+.month.compact .mnum{flex:1 1 100%;align-self:auto;justify-self:start;margin-bottom:2px;min-width:0;width:fit-content}
+.month.compact .mchip{width:9px;height:9px;padding:0;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--c),var(--c2,var(--c)))}
+.month.compact .mchip::before,.month.compact .mchip .mtime,.month.compact .mchip .mtitle-text{display:none}
+.month.compact .mchip.allday{width:100%;height:4px;border-radius:2px;flex:1 1 100%}
+.month.compact .mchip.done{opacity:.35;filter:saturate(.3)}
+.month.compact .mmore{flex:1 1 100%;padding:0 1px;font-size:11px}
 
 /* ==========================================================================
    Dialogs: task view, editor, settings, palette
@@ -550,7 +558,7 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .cm-md-done{text-decoration:line-through;color:var(--muted)}
 /* tables in the editor: drawn as tables, as aligned source while the cursor is in one */
 .cm-md-tablewrap{padding:4px 14px;overflow-x:auto}
-.cm-md-table{border-collapse:separate;border-spacing:0;min-width:60%;font-size:.95em;line-height:1.45;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:text}
+.cm-md-table{border-collapse:separate;border-spacing:0;min-width:60%;font-size:.95em;line-height:1.45;overflow-wrap:normal;word-break:normal;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:text}
 .cm-md-table th,.cm-md-table td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left}
 .cm-md-table th + th,.cm-md-table td + td{border-left:1px solid var(--line)}
 .cm-md-table th{font-weight:600;font-size:.92em;color:var(--muted);background:var(--panel2)}
@@ -569,7 +577,7 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .cm-md-table td.editing,.cm-md-table th.editing{padding:2px 4px}
 .cm-md-cellinput{width:100%;min-width:4em;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;outline:0}
 .cm-md-table td{position:relative}
-.cm-md-table td:first-child,.cm-md-table th:first-child{padding-left:20px}
+.mdedit:focus-within .cm-md-table td:first-child,.mdedit:focus-within .cm-md-table th:first-child{padding-inline:18px}
 .cm-md-rowgrip{position:absolute;left:3px;top:50%;margin-top:-9px;width:14px;height:18px;display:grid;place-items:center;font-size:11px;color:var(--faint);cursor:grab;opacity:0;touch-action:none;user-select:none}
 .cm-md-table tr:hover .cm-md-rowgrip{opacity:1}
 @media (hover:none){.cm-md-rowgrip{opacity:.6}}
@@ -584,22 +592,29 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 /* grips beside list items */
 .mdedit .cm-gutters{background:transparent;border:0;color:var(--faint)}
 .cm-md-gripgutter{width:16px}
+.mdedit .cm-content{padding-right:16px!important;flex-shrink:1;min-width:0;max-width:100%}
+/* A table wider than the notes scrolls on its own; the notes don't scroll sideways. */
+.cm-md-tablewrap{max-width:100%;box-sizing:border-box}
 .cm-md-linegrip{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;cursor:grab;opacity:.3;touch-action:none;user-select:none}
 .cm-md-linegrip:hover{opacity:1;color:var(--text)}
 .cm-md-drop-before{box-shadow:inset 0 2px 0 var(--accent)}
 .cm-md-drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
-.cm-md-table td:last-child{padding-right:28px}
+.mdedit:focus-within .cm-md-table td:last-child{padding-inline:26px}
 .cm-md-rowdel{position:absolute;top:50%;right:4px;width:20px;height:20px;margin-top:-10px;border:0;padding:0;border-radius:5px;background:none;color:var(--faint);font-size:15px;line-height:1;opacity:0;cursor:pointer}
 .cm-md-table tr:hover .cm-md-rowdel{opacity:1}
 .cm-md-rowdel:hover{color:var(--danger);background:var(--hover)}
 .cm-md-table th{position:relative}
-.cm-md-table th:has(.cm-md-coldel){padding-right:24px}
+.mdedit:focus-within .cm-md-table th:has(.cm-md-coldel){padding-inline:22px}
+.cm-md-table th{white-space:nowrap}
 .cm-md-coldel{position:absolute;top:50%;right:3px;width:18px;height:18px;margin-top:-9px;border:0;padding:0;border-radius:5px;background:var(--panel2);color:var(--faint);font-size:14px;line-height:1;opacity:0;cursor:pointer}
 .cm-md-table th:hover .cm-md-coldel{opacity:1}
 .cm-md-coldel:hover{color:var(--danger);background:var(--hover)}
 @media (hover:none){.cm-md-coldel{opacity:.6}}
 @media (hover:none){.cm-md-rowdel{opacity:.6}}
 .cm-md-tabletools{display:flex;gap:6px;margin-top:5px}
+/* Reading: a clean table. The editing controls (delete, drag, add) show only while the notes
+   are being edited (the editor or one of its cells has focus). */
+.mdedit:not(:focus-within) :is(.cm-md-coldel,.cm-md-rowdel,.cm-md-rowgrip,.cm-md-tabletools){display:none}
 .cm-md-tabletools button{border:1px dashed var(--line2);background:none;color:var(--muted);border-radius:6px;padding:2px 9px;font-size:12px;cursor:pointer}
 .cm-md-tabletools button:hover{color:var(--text);border-color:var(--muted)}
 .mfoot{display:flex;gap:10px;align-items:center}

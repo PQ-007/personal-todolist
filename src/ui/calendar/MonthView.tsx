@@ -7,7 +7,7 @@ import { rangeDays } from '../../domain/views';
 import { fmtDate, t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
 import { isStackDrag, placeDraggedOn } from '../common/dnd';
-import { useNow } from '../common/hooks';
+import { useMedia, useNow } from '../common/hooks';
 
 /** Sizes in px that decide how many tasks fit in a day cell (see .mcell, .mnum and .mchip). */
 const HEADER_H = 33;
@@ -33,6 +33,9 @@ function useChipsPerCell(ref: RefObject<HTMLDivElement | null>, rows: number) {
   return fit;
 }
 
+/** Dots per day cell on phones. */
+const COMPACT_DOTS = 8;
+
 /** All-day tasks first, then by start time. */
 const byStart = (a: Task, b: Task) => Number(b.allDay) - Number(a.allDay) || a.start.getTime() - b.start.getTime();
 
@@ -51,10 +54,13 @@ export function MonthView({ onOpen }: { onOpen: (id: string) => void }) {
   const tasks = all.filter((task) => matchesFilter(task, filter)).sort(byStart);
   const days = rangeDays(range);
   const ref = useRef<HTMLDivElement>(null);
-  const maxChips = useChipsPerCell(ref, days.length / 7);
+  // Phones show each task as a dot in its color (names don't fit), so more of them fit.
+  const compact = useMedia('(max-width: 720px)');
+  const fitChips = useChipsPerCell(ref, days.length / 7);
+  const maxChips = compact ? COMPACT_DOTS : fitChips;
 
   return (
-    <div ref={ref} className="month" role="grid" aria-label={t('grid.label')} style={{ '--rows': days.length / 7 } as CSSProperties}>
+    <div ref={ref} className={'month' + (compact ? ' compact' : '')} role="grid" aria-label={t('grid.label')} style={{ '--rows': days.length / 7 } as CSSProperties}>
       {days.slice(0, 7).map((d) => (
         <div key={ymd(d)} className="month-dow" role="columnheader">
           {fmtDate(d, { weekday: 'short' })}
@@ -124,8 +130,8 @@ export function MonthView({ onOpen }: { onOpen: (id: string) => void }) {
               </button>
             ))}
             {extra > 0 && (
-              <button type="button" className="mmore" onClick={() => openDay(d)}>
-                {t('month.more', { n: extra + 1 })}
+              <button type="button" className="mmore" title={t('month.more', { n: extra + 1 })} onClick={() => openDay(d)}>
+                {compact ? `+${extra + 1}` : t('month.more', { n: extra + 1 })}
               </button>
             )}
           </div>
