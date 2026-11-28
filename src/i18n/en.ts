@@ -407,6 +407,7 @@ export const en = {
   'slash.quote': 'Quote',
   'slash.code': 'Code block',
   'slash.divider': 'Divider',
+  'install.app': 'Install app',
 };
 
 export type MsgKey = keyof typeof en;

@@ -408,4 +408,5 @@ export const ja: Messages = {
   'slash.quote': '引用',
   'slash.code': 'コードブロック',
   'slash.divider': '区切り線',
+  'install.app': 'アプリをインストール',
 };

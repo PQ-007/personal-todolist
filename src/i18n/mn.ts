@@ -408,4 +408,5 @@ export const mn: Messages = {
   'slash.quote': 'Ишлэл',
   'slash.code': 'Код',
   'slash.divider': 'Зураас',
+  'install.app': 'Апп суулгах',
 };

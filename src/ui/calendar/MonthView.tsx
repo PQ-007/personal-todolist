@@ -100,7 +100,14 @@ export function MonthView({ onOpen }: { onOpen: (id: string) => void }) {
               aria-label={t('grid.openDay', { day: fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }) })}
               onClick={() => openDay(d)}
             >
-              {d.getDate() === 1 ? fmtDate(d, { month: 'short', day: 'numeric' }) : d.getDate()}
+              {d.getDate() === 1 ? (
+                <>
+                  <span className="mnum-long">{fmtDate(d, { month: 'short', day: 'numeric' })}</span>
+                  <span className="mnum-short">1</span>
+                </>
+              ) : (
+                d.getDate()
+              )}
             </button>
             {items.slice(0, extra > 0 ? maxChips - 1 : maxChips).map((task) => (
               <button

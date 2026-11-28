@@ -119,6 +119,8 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .filters.on{color:var(--text);background:color-mix(in srgb,var(--lc) 14%,transparent)}
 .filters .lbl-dot{width:9px;height:9px;background:var(--lc)}
 .viewmenu{color:var(--text);padding:0 8px 0 10px}
+.viewmenu-icon{display:none}
+.mnum-short{display:none}
 .newbtn{margin:0 4px}
 .authbar{margin:0 0 10px;background:color-mix(in srgb,var(--accent) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-radius:var(--r);padding:6px 6px 6px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:13px}
 
@@ -473,7 +475,11 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 dialog{border:0;background:var(--panel);color:var(--text);border-radius:var(--r-lg);padding:0;width:min(660px,94vw);max-height:90vh;box-shadow:var(--pop)}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
-.mwrap{display:flex;flex-direction:column;min-height:0;padding:18px 22px 16px;gap:12px}
+.mwrap{display:flex;flex-direction:column;min-height:0;padding:18px 22px 16px;gap:12px;overflow:auto;overscroll-behavior:contain}
+/* A tall form scrolls as a whole (nothing gets squeezed under the footer), and the footer
+   stays at the bottom so Save is always in reach. */
+.mwrap > *{flex:none}
+.mwrap > .mfoot{position:sticky;bottom:-16px;z-index:2;margin:0 -22px -16px;padding:10px 22px 14px;background:var(--panel);border-top:1px solid var(--line)}
 .mhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .mkind + .swatches{justify-content:flex-end}
 .mtodo{min-height:34px}
@@ -917,8 +923,26 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
   .modes{margin-right:2px}
   .mode{padding:0 9px}
   .mode .btn-label{display:none}
-  .top h1,.newbtn,.filters .btn-label{display:none}
-  .filters{padding:0 6px}
+  .top h1,.newbtn,.filters .btn-label,.filters .chev{display:none}
+  .filters{padding:0 8px;margin-right:0}
+  /* Search moves into the ⋯ menu; the view menu shows its icon. */
+  .search{display:none}
+  .viewmenu-name,.viewmenu .chev{display:none}
+  .viewmenu-icon{display:grid}
+  .nav .iconbtn{width:30px}
+  .mnum-long{display:none}
+  .mnum-short{display:inline}
+  /* task form: colors get their own row; no keyboard hint; buttons wrap */
+  .mhead{gap:10px}
+  .mhead .swatches{order:1;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:2px}
+  .mhead .x{margin-left:auto}
+  .mhead .swatches .sw{flex:none}
+  .mfoot{flex-wrap:wrap;gap:6px}
+  .mfoot .hint{display:none}
+  .mfoot > .btn:nth-last-child(2){margin-left:auto}
+  /* task view: duplicate and copy live in the long-press menu */
+  .tv-extra{display:none}
+  .tv-bar .iconbtn{width:36px;height:36px}
   .top-row{gap:2px}
   .nav .today{padding:0 6px}
   .syncdot.idle{display:none}

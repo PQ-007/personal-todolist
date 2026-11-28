@@ -7,6 +7,7 @@ import { planner, usePlanner, type Mode, type PlannerState, type SyncState } fro
 import type { Theme } from '../../state/settings';
 import type { MenuEntry, MenuState } from '../common/ContextMenu';
 import { categoryColor, categoryName } from '../common/category';
+import { installApp, useCanInstall } from './install';
 import { Icon, type IconName } from '../common/Icon';
 
 const SYNC_TEXT: Record<SyncState, MsgKey | null> = {
@@ -57,6 +58,7 @@ interface Props {
 
 export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, onPalette, onMenu }: Props) {
   const state = usePlanner();
+  const canInstall = useCanInstall();
   const { mode, view, span, range, sync, needAuth, settings, filter, categories, stack, stackOpen, unsent } = state;
   const shownCategory = findCategory(categories, filter);
   const plan = mode === 'plan';
@@ -102,6 +104,8 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
       e,
       t('more.menu'),
       [
+        // The search box is hidden on phones; this is the way there.
+        { label: t('search.button'), icon: 'search', hint: MAC ? '⌘K' : 'Ctrl K', onSelect: onPalette },
         { label: t('new.task'), icon: 'plus', hint: 'C', onSelect: onNew },
         ...(plan && weekly
           ? [
@@ -123,6 +127,7 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
         },
         { label: t(theme === 'dark' ? 'theme.light' : 'theme.dark'), icon: theme === 'dark' ? 'sun' : 'moon', onSelect: onToggleTheme },
         { label: t('settings'), icon: 'settings', onSelect: onSettings },
+        ...(canInstall ? [{ kind: 'separator' as const }, { label: t('install.app'), icon: 'download' as const, onSelect: () => void installApp() }] : []),
       ],
       true,
     );
@@ -189,14 +194,22 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
         >
           {shownCategory ? <i className="lbl-dot" aria-hidden="true" /> : <Icon name="all" size={16} />}
           <span className="btn-label">{shownCategory ? categoryName(shownCategory) : t('filter.all')}</span>
-          <Icon name="chevron-down" size={14} />
+          <span className="chev">
+            <Icon name="chevron-down" size={14} />
+          </span>
         </button>
 
         {plan && (
           <>
             <button type="button" className="btn ghost viewmenu" aria-haspopup="menu" onClick={openViewMenu}>
-              <span>{viewName(view, span)}</span>
-              <Icon name="chevron-down" size={14} />
+              {/* On phones the view's icon stands in for its name. */}
+              <span className="viewmenu-icon">
+                <Icon name={view === 'day' && span > 1 ? 'week' : VIEWS.find((v) => v.view === view)!.icon} size={17} />
+              </span>
+              <span className="viewmenu-name">{viewName(view, span)}</span>
+              <span className="chev">
+                <Icon name="chevron-down" size={14} />
+              </span>
             </button>
             <button
               type="button"

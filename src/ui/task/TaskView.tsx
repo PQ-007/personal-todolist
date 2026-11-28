@@ -118,10 +118,10 @@ export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => v
             <button type="button" className="iconbtn" aria-label={t('menu.edit')} title={`${t('menu.edit')} (E)`} onClick={onEdit}>
               <Icon name="edit" />
             </button>
-            <button type="button" className="iconbtn" aria-label={t('menu.duplicate')} title={t('menu.duplicate')} onClick={() => planner.duplicate(task.id)}>
+            <button type="button" className="iconbtn tv-extra" aria-label={t('menu.duplicate')} title={t('menu.duplicate')} onClick={() => planner.duplicate(task.id)}>
               <Icon name="duplicate" />
             </button>
-            <button type="button" className="iconbtn" aria-label={t('menu.copy')} title={t('menu.copy')} onClick={() => planner.copy(task.id)}>
+            <button type="button" className="iconbtn tv-extra" aria-label={t('menu.copy')} title={t('menu.copy')} onClick={() => planner.copy(task.id)}>
               <Icon name="copy" />
             </button>
             <button
