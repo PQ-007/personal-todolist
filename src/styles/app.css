@@ -870,6 +870,17 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
 .tplpick-foot{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-top:1px solid var(--line)}
 .tplpick-foot .btn{font-size:12.5px}
 @media (max-width:520px){.tplpick-group ul{grid-template-columns:minmax(0,1fr)}}
+.tplgrid{display:flex;flex-direction:column;min-height:0;flex:1}
+/* A new task's first step: the templates inline in the dialog, search kept in view while scrolling. */
+.tplstep{display:flex;flex-direction:column;gap:8px}
+.tplstep-lead{margin:0;font-size:15px;font-weight:600}
+.tplstep .tplpick-search{position:sticky;top:-18px;z-index:1;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.tplstep .tplpick-search:focus-within{border-color:var(--accent)}
+.tplstep .tplpick-body{padding:0;overflow:visible}
+.tplstep-actions{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.tplstep-actions .btn{font-size:13px}
+.tplchip{display:flex;align-items:center;gap:6px;margin-top:-4px;font-size:13px;color:var(--muted)}
+.tplchip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:500}
 .ctxmenu{position:fixed;z-index:60;min-width:248px;max-width:min(290px,calc(100vw - 16px));padding:5px;background:var(--panel);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column}
 .ctxitem{display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:9px;border:0;background:transparent;text-align:left;padding:4px 9px;border-radius:6px;font-size:13px;line-height:1.45;color:var(--text)}
 .ctxitem:hover:not(:disabled),.ctxitem:focus-visible{background:var(--hover);outline:none}

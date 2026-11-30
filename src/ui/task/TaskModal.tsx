@@ -3,7 +3,7 @@ import { applyDateHint, parseDateHint } from '../../domain/dateHint';
 import { DEFAULT_MINUTES, LENGTHS } from '../../domain/stack';
 import { isMultiDay, rangeFromForm, type WhenForm } from '../../domain/when';
 import { t as tr } from '../../i18n';
-import { planner } from '../../state/planner';
+import { planner, type Template } from '../../state/planner';
 import { confirmDialog } from '../common/confirm';
 import { Dialog } from '../common/Dialog';
 import { isImeKey } from '../common/ime';
@@ -17,10 +17,14 @@ import { saveDraft } from './saveDraft';
 import { TaskHead } from './TaskHead';
 import { ReminderSelect, RepeatSelect, TodoLength } from './TaskOptions';
 import { TemplateButton } from './TemplateButton';
+import { TemplateChip, TemplateStep } from './TemplateStep';
 import { useRepeat } from './useRepeat';
 import { WhenRow } from './WhenRow';
 
 export type { ModalTarget } from './draft';
+
+/** The to-do length nearest to `min`. */
+const nearestLength = (min: number) => LENGTHS.reduce((a, b) => (Math.abs(b - min) < Math.abs(a - min) ? b : a));
 
 /**
  * Adding or editing a task (or adding a to-do). Holds the form; its parts are in this folder,
@@ -42,10 +46,22 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
   const [hintsOff, setHintsOff] = useState(false);
   const hint = isNew && !todo && !hintsOff ? parseDateHint(draft.title, new Date()) : null;
   const hintForm = hint && applyDateHint(draft.when, hint);
+  // A new task starts by picking a template (or "Blank"); then the form.
+  const [picking, setPicking] = useState(isNew);
+  const [template, setTemplate] = useState<Template | null>(null);
 
   useEffect(() => {
-    if (isNew) titleRef.current?.focus();
-  }, [isNew]);
+    if (isNew && !picking) titleRef.current?.focus();
+  }, [isNew, picking]);
+
+  /** Starts over from `tpl`, keeping the time chosen so far. */
+  const pickTemplate = (tpl: Template) => {
+    setDraft((d) => withTemplate({ ...start, when: d.when }, tpl));
+    if (tpl.minutes) setMinutes(nearestLength(tpl.minutes));
+    setTemplate(tpl);
+    setPicking(false);
+    setDirty(true);
+  };
 
   const change = (patch: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -76,7 +92,7 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
     );
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !isImeKey(e)) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !isImeKey(e) && !picking) {
       e.preventDefault();
       void save();
     }
@@ -112,101 +128,110 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
             onClose={requestClose}
           />
 
-          <input
-            ref={titleRef}
-            className="mtitle"
-            placeholder={tr('modal.titlePlaceholder')}
-            aria-label={tr('modal.title')}
-            value={draft.title}
-            autoComplete="off"
-            onChange={(e) => change({ title: e.target.value })}
-            onKeyDown={(e) => {
-              // Enter saves straight from the title (Ctrl/⌘+Enter is handled for the whole dialog).
-              if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !isImeKey(e)) {
-                e.preventDefault();
-                void save();
-              }
-            }}
-          />
-
-          {hint && hintForm && (
-            <DateHintBar
-              form={hintForm}
-              timed={!!hint.start}
-              onUse={() => {
-                change({ title: hint.title, when: hintForm });
-                titleRef.current?.focus();
-              }}
-              onIgnore={() => setHintsOff(true)}
-            />
-          )}
-
-          {todo ? (
-            <TodoLength
-              minutes={minutes}
-              onChange={(m) => {
-                setMinutes(m);
-                setDirty(true);
-              }}
-            />
+          {picking ? (
+            <TemplateStep onPick={pickTemplate} onBlank={() => setPicking(false)} />
           ) : (
             <>
-              <WhenRow when={draft.when} onChange={changeWhen} showEnd={showEnd} onShowEnd={setShowEnd} />
-              <div className="mopts">
-                <RepeatSelect
-                  repeat={repeat.repeat}
-                  from={repeatFrom}
-                  disabled={!repeat.ready}
-                  onChange={(r) => {
-                    repeat.setRepeat(r);
+              <input
+                ref={titleRef}
+                className="mtitle"
+                placeholder={tr('modal.titlePlaceholder')}
+                aria-label={tr('modal.title')}
+                value={draft.title}
+                autoComplete="off"
+                onChange={(e) => change({ title: e.target.value })}
+                onKeyDown={(e) => {
+                  // Enter saves straight from the title (Ctrl/⌘+Enter is handled for the whole dialog).
+                  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !isImeKey(e)) {
+                    e.preventDefault();
+                    void save();
+                  }
+                }}
+              />
+
+              {isNew && <TemplateChip template={template} onChange={() => setPicking(true)} />}
+
+              {hint && hintForm && (
+                <DateHintBar
+                  form={hintForm}
+                  timed={!!hint.start}
+                  onUse={() => {
+                    change({ title: hint.title, when: hintForm });
+                    titleRef.current?.focus();
+                  }}
+                  onIgnore={() => setHintsOff(true)}
+                />
+              )}
+
+              {todo ? (
+                <TodoLength
+                  minutes={minutes}
+                  onChange={(m) => {
+                    setMinutes(m);
                     setDirty(true);
                   }}
-                  onCustom={() => setCustomOpen(true)}
                 />
-                <ReminderSelect reminders={draft.reminders} allDay={draft.when.allDay} onChange={(reminders) => change({ reminders })} />
+              ) : (
+                <>
+                  <WhenRow when={draft.when} onChange={changeWhen} showEnd={showEnd} onShowEnd={setShowEnd} />
+                  <div className="mopts">
+                    <RepeatSelect
+                      repeat={repeat.repeat}
+                      from={repeatFrom}
+                      disabled={!repeat.ready}
+                      onChange={(r) => {
+                        repeat.setRepeat(r);
+                        setDirty(true);
+                      }}
+                      onCustom={() => setCustomOpen(true)}
+                    />
+                    <ReminderSelect reminders={draft.reminders} allDay={draft.when.allDay} onChange={(reminders) => change({ reminders })} />
+                  </div>
+                </>
+              )}
+
+              {/* A category brings its color; the color can still be changed afterwards. */}
+              <LabelPicker value={draft.label} onChange={(label) => change({ label, colorId: planner.categoryColor(label) ?? draft.colorId })} />
+
+              <label className="mtags">
+                <span>{tr('tags.label')}</span>
+                <input
+                  type="text"
+                  value={draft.tagsText}
+                  placeholder={tr('tags.placeholder')}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => change({ tagsText: e.target.value })}
+                />
+              </label>
+
+              <NotesEditor value={draft.description} onChange={(description) => change({ description })} />
+
+              <div className="mfoot">
+                <TemplateButton
+                  draft={draft}
+                  onApply={(tpl) => {
+                    setDraft((d) => withTemplate(d, tpl));
+                    if (tpl.minutes) setMinutes(nearestLength(tpl.minutes));
+                    if (isNew) setTemplate(tpl);
+                    setDirty(true);
+                  }}
+                />
+                {task && (
+                  <button type="button" className="btn danger ghost" onClick={() => void deleteTask(task.id, onClose)}>
+                    {tr('modal.delete')}
+                  </button>
+                )}
+                <span className="hint">{tr('modal.saveHint')}</span>
+                <button type="button" className="btn" onClick={requestClose}>
+                  {tr('modal.cancel')}
+                </button>
+                <button type="button" className="btn primary" onClick={() => void save()}>
+                  {tr('modal.save')}
+                </button>
               </div>
             </>
           )}
-
-          {/* A category brings its color; the color can still be changed afterwards. */}
-          <LabelPicker value={draft.label} onChange={(label) => change({ label, colorId: planner.categoryColor(label) ?? draft.colorId })} />
-
-          <label className="mtags">
-            <span>{tr('tags.label')}</span>
-            <input
-              type="text"
-              value={draft.tagsText}
-              placeholder={tr('tags.placeholder')}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => change({ tagsText: e.target.value })}
-            />
-          </label>
-
-          <NotesEditor value={draft.description} onChange={(description) => change({ description })} />
-
-          <div className="mfoot">
-            <TemplateButton
-              draft={draft}
-              onApply={(tpl) => {
-                setDraft((d) => withTemplate(d, tpl));
-                if (tpl.minutes && LENGTHS.includes(tpl.minutes)) setMinutes(tpl.minutes);
-                setDirty(true);
-              }}
-            />
-            {task && (
-              <button type="button" className="btn danger ghost" onClick={() => void deleteTask(task.id, onClose)}>
-                {tr('modal.delete')}
-              </button>
-            )}
-            <span className="hint">{tr('modal.saveHint')}</span>
-            <button type="button" className="btn" onClick={requestClose}>
-              {tr('modal.cancel')}
-            </button>
-            <button type="button" className="btn primary" onClick={() => void save()}>
-              {tr('modal.save')}
-            </button>
-          </div>
         </div>
       </Dialog>
     </>
