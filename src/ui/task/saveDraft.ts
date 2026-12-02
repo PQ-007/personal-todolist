@@ -1,3 +1,4 @@
+import { doneAfterNotes } from '../../domain/markdown/tasks';
 import { parseTagField } from '../../domain/tags';
 import type { Task } from '../../domain/types';
 import { rangeFromForm, validateRange } from '../../domain/when';
@@ -29,7 +30,9 @@ export async function saveDraft({ task, draft, todo, minutes, repeat }: SaveInpu
     focusTitle();
     return;
   }
-  const { description, colorId, label, done, reminders } = draft;
+  const { description, colorId, label, reminders } = draft;
+  // Ticking every box in the notes finishes the task, unless done was set by hand in the form.
+  const done = task && draft.done === task.done ? doneAfterNotes(task.description, description, draft.done) : draft.done;
   const tags = parseTagField(draft.tagsText);
   if (todo) {
     close();

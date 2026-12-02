@@ -1,4 +1,4 @@
-import { FENCE, splitLines } from './parse';
+import { FENCE, parseMarkdown, splitLines } from './parse';
 
 const CHECKBOX = /^(\s*[-*+]\s+)\[( |x|X)\]/;
 
@@ -47,10 +47,29 @@ export function applyChecklistState(md: string, state: string): string {
     .join('\n');
 }
 
-/** Counts checklist items (outside code fences): `t` total, `d` done. */
+/** A table cell holding only a checkbox. */
+const CHECK_CELL = /^\[( |x|X)\]$/;
+
+/**
+ * Counts what can be ticked (outside code fences): checklist items and checkbox cells in
+ * tables. `t` total, `d` done.
+ */
 export function countTasks(md: string): { t: number; d: number } {
   let t = 0;
   let d = 0;
+  if (md?.includes('|')) {
+    for (const b of parseMarkdown(md)) {
+      if (b.t !== 'table') continue;
+      for (const row of b.rows) {
+        for (const cell of row.raw) {
+          const m = CHECK_CELL.exec(cell.trim());
+          if (!m) continue;
+          t++;
+          if (m[1] !== ' ') d++;
+        }
+      }
+    }
+  }
   let fence = false;
   for (const ln of splitLines(md || '')) {
     if (FENCE.test(ln)) {
@@ -65,4 +84,23 @@ export function countTasks(md: string): { t: number; d: number } {
     }
   }
   return { t, d };
+}
+
+/** Every box in the notes is ticked (and there is at least one). */
+export const allChecked = (md: string) => {
+  const { t, d } = countTasks(md);
+  return t > 0 && d === t;
+};
+
+/**
+ * Whether a task is done after its notes change from `prev` to `next`: ticking the last open
+ * box (checklist item or table cell) finishes it, and unticking one of a finished checklist
+ * reopens it. Any other change leaves `done` as it was.
+ */
+export function doneAfterNotes(prev: string, next: string, done: boolean): boolean {
+  const was = allChecked(prev);
+  const is = allChecked(next);
+  if (is && !was) return true;
+  if (was && !is && countTasks(next).t > 0) return false;
+  return done;
 }

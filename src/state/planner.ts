@@ -9,6 +9,7 @@ import type { Template } from '../data/templateStore';
 import type { RoutineItem } from '../domain/routines';
 import { copyOf, placeCopy, weekCopies } from '../domain/clipboard';
 import { addDays, startOfDay } from '../domain/dates';
+import { doneAfterNotes } from '../domain/markdown/tasks';
 import { findCategory, matchesFilter, missingBuiltins, newCategoryId, type Category, type Label, type LabelFilter } from '../domain/labels';
 import type { StackItem } from '../domain/stack';
 import type { NewTask, Task } from '../domain/types';
@@ -352,9 +353,12 @@ export class Planner {
     return this.sync.tasks.remove(id);
   }
 
+  /** Changes some fields. Notes whose boxes all get ticked mark the task done (see `doneAfterNotes`). */
   patch(id: string, patch: Partial<Task>) {
     const t = this.find(id);
-    if (t) return this.update({ ...t, ...patch });
+    if (!t) return;
+    const auto = patch.description != null && patch.done == null ? { done: doneAfterNotes(t.description, patch.description, t.done) } : {};
+    return this.update({ ...t, ...patch, ...auto });
   }
 
   toggleDone(id: string) {

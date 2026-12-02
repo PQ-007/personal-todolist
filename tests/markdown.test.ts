@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inlineText, parseInline, parseMarkdown, type Block } from '../src/domain/markdown/parse';
-import { countTasks, toggleTaskLine } from '../src/domain/markdown/tasks';
+import { countTasks, doneAfterNotes, toggleTaskLine } from '../src/domain/markdown/tasks';
 
 describe('parseInline', () => {
   it('parses bold, em, del and code', () => {
@@ -126,5 +126,36 @@ describe('countTasks', () => {
   });
   it('skips code fences', () => {
     expect(countTasks('```\n- [ ] x\n```\n- [ ] y')).toEqual({ t: 1, d: 0 });
+  });
+});
+
+describe('finishing a task by ticking its notes', () => {
+  const list = (a: string, b: string) => `## Steps\n- [${a}] one\n- [${b}] two`;
+  const table = (a: string, b: string) => `| Item | Done |\n| --- | --- |\n| one | [${a}] |\n| two | [${b}] |`;
+
+  it('counts checkbox cells in tables along with checklist items', () => {
+    expect(countTasks(list('x', ' ') + '\n\n' + table('x', ' '))).toEqual({ t: 4, d: 2 });
+    expect(countTasks('| a | b |\n| --- | --- |\n| [x] | text |')).toEqual({ t: 1, d: 1 });
+    expect(countTasks('a | b, not a table')).toEqual({ t: 0, d: 0 });
+  });
+
+  it('marks the task done when the last box is ticked, in a list or a table', () => {
+    expect(doneAfterNotes(list('x', ' '), list('x', 'x'), false)).toBe(true);
+    expect(doneAfterNotes(table(' ', 'x'), table('x', 'x'), false)).toBe(true);
+  });
+
+  it('reopens a finished task when a box is unticked', () => {
+    expect(doneAfterNotes(list('x', 'x'), list('x', ' '), true)).toBe(false);
+    expect(doneAfterNotes(table('x', 'x'), table('x', ' '), true)).toBe(false);
+  });
+
+  it('leaves done alone otherwise', () => {
+    // Done by hand with boxes still open; ticking one more (not the last) changes nothing.
+    expect(doneAfterNotes(list(' ', ' '), list('x', ' '), true)).toBe(true);
+    // Notes without boxes, or text edits around an already-complete list.
+    expect(doneAfterNotes('plain', 'plain text', false)).toBe(false);
+    expect(doneAfterNotes(list('x', 'x'), list('x', 'x') + '\nmore', false)).toBe(false);
+    // All boxes removed: not "unticked".
+    expect(doneAfterNotes(list('x', 'x'), 'no boxes', true)).toBe(true);
   });
 });
