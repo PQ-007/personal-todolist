@@ -16,6 +16,7 @@ export function TemplateGrid({ onPick, onEscape, before }: { onPick: (tpl: Templ
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Search is focused once whatever opened it (a dialog's showModal moves focus) is done; not on
   // touch screens, where the keyboard would cover the cards.
@@ -38,8 +39,10 @@ export function TemplateGrid({ onPick, onEscape, before }: { onPick: (tpl: Templ
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (isImeKey(e)) return;
-    // Two cards to a row.
-    const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 2, ArrowUp: -2 };
+    // Up and down move by a row, as many cards as the grid shows across (it depends on the width).
+    const ul = rootRef.current?.querySelector('.tplpick-group ul');
+    const cols = ul ? getComputedStyle(ul).gridTemplateColumns.split(' ').filter(Boolean).length || 1 : 2;
+    const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols };
     if (e.key in moves && flat.length) {
       e.preventDefault();
       setActive(Math.max(0, Math.min(flat.length - 1, current + moves[e.key]!)));
@@ -54,7 +57,7 @@ export function TemplateGrid({ onPick, onEscape, before }: { onPick: (tpl: Templ
   };
 
   return (
-    <div className="tplgrid" onKeyDown={onKeyDown}>
+    <div ref={rootRef} className="tplgrid" onKeyDown={onKeyDown}>
       <label className="tplpick-search">
         <Icon name="search" size={16} />
         <input

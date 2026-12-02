@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { strongColorOf } from '../../domain/colors';
+import { colorOf } from '../../domain/colors';
 import { addDays, startOfDay, ymd } from '../../domain/dates';
 import type { Task } from '../../domain/types';
 
@@ -36,8 +36,9 @@ export function ringGradient(tasks: Task[]): string {
   return `conic-gradient(${stops.join(',')})`;
 }
 
-// Rings use the colors at full strength: a thin ring in a soft tone would barely show.
-const arcColor = (t: Task) => (t.done ? `color-mix(in srgb,${strongColorOf(t.colorId)} 40%,transparent)` : strongColorOf(t.colorId));
+// Rings take the soft tone of the event cards' body (the color mixed into the background), in
+// either theme; finished tasks fade further.
+const arcColor = (t: Task) => `color-mix(in srgb,${colorOf(t.colorId)} ${t.done ? 14 : 34}%,var(--bg))`;
 
 /**
  * The rings of a day: one full ring per task in its color, stacked outward from the date in

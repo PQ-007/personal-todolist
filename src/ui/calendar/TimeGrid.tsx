@@ -275,7 +275,12 @@ export function TimeGrid({ days, onOpen, onCreate }: Props) {
                 style={colorVars(t.colorId) as CSSProperties}
                 onClick={() => onOpen(t.id)}
               >
-                {t.title}
+                <span className="chip-text">{t.title}</span>
+                {repeats(t) && (
+                  <span className="crep" title={tr('rep.label')}>
+                    <Icon name="repeat" size={11} />
+                  </span>
+                )}
               </button>
             ))}
         </div>
@@ -415,12 +420,12 @@ function Card({ seg, drag, ...handlers }: CardProps) {
       </div>
       <div className="ctitle">
         {t.label && <LabelTag label={t.label} iconOnly />}
+        <span className="ctitle-text">{t.title}</span>
         {repeats(t) && (
           <span className="crep" title={tr('rep.label')}>
             <Icon name="repeat" size={12} />
           </span>
         )}
-        <span className="ctitle-text">{t.title}</span>
       </div>
       {seg.endsHere && <div className="resize" aria-hidden="true" />}
     </div>

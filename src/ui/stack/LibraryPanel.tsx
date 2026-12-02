@@ -5,11 +5,30 @@ import { fmtDate, fmtDuration, t } from '../../i18n';
 import { planner, usePlanner, type Routine, type RoutineItem, type Template } from '../../state/planner';
 import type { MenuState } from '../common/ContextMenu';
 import { STACK_MIME, stackDrag } from '../common/dnd';
+import { categoryName } from '../common/category';
 import { Icon } from '../common/Icon';
 import { RoutineDialog, weekdayName } from './RoutineDialog';
 import { TemplateDialog } from './TemplateDialog';
 
 const dayName = (d: Date) => fmtDate(d, { month: 'short', day: 'numeric', weekday: 'short' });
+
+/** Which template groups are open (by category id; '' for templates without one), kept across visits. */
+const OPEN_KEY = 'planner_tpl_groups';
+function loadOpen(): Set<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]');
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+function saveOpen(open: Set<string>) {
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify([...open]));
+  } catch {
+    /* storage unavailable: remembered for this session only */
+  }
+}
 
 /**
  * Templates or routines (`show`), beside the calendar. A template is dragged onto the calendar (or
@@ -17,7 +36,20 @@ const dayName = (d: Date) => fmtDate(d, { month: 'short', day: 'numeric', weekda
  * selected day can be saved as a new routine.
  */
 export function LibraryPanel({ show, onMenu }: { show: 'templates' | 'routines'; onMenu: (menu: MenuState) => void }) {
-  const { templates, routines, day } = usePlanner();
+  const { templates, routines, categories, day } = usePlanner();
+  // Templates in a dropdown per category (in the categories' order), then those without one.
+  const [open, setOpen] = useState(loadOpen);
+  const toggleGroup = (key: string) => {
+    const next = new Set(open);
+    if (!next.delete(key)) next.add(key);
+    setOpen(next);
+    saveOpen(next);
+  };
+  const known = new Set(categories.map((c) => c.id));
+  const groups = [
+    ...categories.map((c) => ({ key: c.id as string, name: categoryName(c), colorId: c.colorId, items: templates.filter((tpl) => tpl.label === c.id) })),
+    { key: '', name: t('label.none'), colorId: undefined, items: templates.filter((tpl) => !tpl.label || !known.has(tpl.label)) },
+  ].filter((g) => g.items.length);
   /** The routine dialog: editing a routine, or a new one (from the selected day's events, or empty). */
   const [editing, setEditing] = useState<{ routine?: Routine; items?: RoutineItem[] } | null>(null);
   /** The template dialog: editing a template, or a new one (`{}`). */
@@ -66,49 +98,71 @@ export function LibraryPanel({ show, onMenu }: { show: 'templates' | 'routines';
           </button>
         </div>
         {templates.length ? (
-          <ul className="lib-list">
-            {templates.map((tpl) => (
-              <li
-                key={tpl.id}
-                className="lib-tpl"
-                style={colorVars(tpl.colorId) as CSSProperties}
-                draggable
-                tabIndex={0}
-                title={t('tpl.dragHint')}
-                onDragStart={(e) => {
-                  stackDrag.item = itemFromTemplate(tpl, 'tpl:' + tpl.id);
-                  stackDrag.template = tpl;
-                  e.dataTransfer.setData(STACK_MIME, tpl.id);
-                  e.dataTransfer.setData('text/plain', tpl.title || tpl.name);
-                  e.dataTransfer.effectAllowed = 'copyMove';
-                  e.currentTarget.classList.add('dragging');
-                }}
-                onDragEnd={(e) => {
-                  stackDrag.item = null;
-                  stackDrag.template = null;
-                  e.currentTarget.classList.remove('dragging');
-                }}
-                onClick={() => setTplEditing({ template: tpl })}
-                onContextMenu={(e) => templateMenu(e, tpl)}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setTplEditing({ template: tpl });
-                  }
-                }}
-              >
-                <span className="lib-grip" aria-hidden="true">
-                  <Icon name="grip" size={14} />
-                </span>
-                <span className="lib-name">{tpl.name}</span>
-                {tpl.minutes ? <span className="lib-len">{fmtDuration(tpl.minutes)}</span> : null}
-                <button type="button" className="iconbtn lib-tpl-more" aria-label={t('more.menu')} title={t('more.menu')} onClick={(e) => templateMenu(e, tpl)}>
-                  <Icon name="more" size={16} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="lib-groups">
+            {groups.map((g) => {
+              const isOpen = open.has(g.key);
+              return (
+                <section key={g.key || 'none'} className={'lib-group' + (isOpen ? ' open' : '')}>
+                  <button
+                    type="button"
+                    className="lib-group-head"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleGroup(g.key)}
+                  >
+                    <Icon name="chevron-right" size={14} />
+                    {g.colorId && <i className="lib-group-dot" style={{ '--c': colorOf(g.colorId) } as CSSProperties} aria-hidden="true" />}
+                    <span className="lib-group-name">{g.name}</span>
+                    <span className="lib-group-count">{g.items.length}</span>
+                  </button>
+                  {isOpen && (
+                    <ul className="lib-list">
+                      {g.items.map((tpl) => (
+                        <li
+                          key={tpl.id}
+                          className="lib-tpl"
+                          style={colorVars(tpl.colorId) as CSSProperties}
+                          draggable
+                          tabIndex={0}
+                          title={t('tpl.dragHint')}
+                          onDragStart={(e) => {
+                            stackDrag.item = itemFromTemplate(tpl, 'tpl:' + tpl.id);
+                            stackDrag.template = tpl;
+                            e.dataTransfer.setData(STACK_MIME, tpl.id);
+                            e.dataTransfer.setData('text/plain', tpl.title || tpl.name);
+                            e.dataTransfer.effectAllowed = 'copyMove';
+                            e.currentTarget.classList.add('dragging');
+                          }}
+                          onDragEnd={(e) => {
+                            stackDrag.item = null;
+                            stackDrag.template = null;
+                            e.currentTarget.classList.remove('dragging');
+                          }}
+                          onClick={() => setTplEditing({ template: tpl })}
+                          onContextMenu={(e) => templateMenu(e, tpl)}
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setTplEditing({ template: tpl });
+                            }
+                          }}
+                        >
+                          <span className="lib-grip" aria-hidden="true">
+                            <Icon name="grip" size={14} />
+                          </span>
+                          <span className="lib-name">{tpl.name}</span>
+                          {tpl.minutes ? <span className="lib-len">{fmtDuration(tpl.minutes)}</span> : null}
+                          <button type="button" className="iconbtn lib-tpl-more" aria-label={t('more.menu')} title={t('more.menu')} onClick={(e) => templateMenu(e, tpl)}>
+                            <Icon name="more" size={16} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
         ) : (
           <p className="lib-empty">{t('tpl.empty')}</p>
         )}

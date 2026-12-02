@@ -7,7 +7,9 @@ import { rangeDays } from '../../domain/views';
 import { fmtDate, t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
 import { isStackDrag, placeDraggedOn } from '../common/dnd';
+import { Icon } from '../common/Icon';
 import { useMedia, useNow } from '../common/hooks';
+import { repeats } from '../task/recurring';
 
 /** Sizes in px that decide how many tasks fit in a day cell (see .mcell, .mnum and .mchip). */
 const HEADER_H = 33;
@@ -127,6 +129,11 @@ export function MonthView({ onOpen }: { onOpen: (id: string) => void }) {
               >
                 {!task.allDay && <span className="mtime">{task.start >= d ? hm(task.start) : ''}</span>}
                 <span className="mtitle-text">{task.title}</span>
+                {repeats(task) && (
+                  <span className="crep" title={t('rep.label')}>
+                    <Icon name="repeat" size={11} />
+                  </span>
+                )}
               </button>
             ))}
             {extra > 0 && (

@@ -18,25 +18,6 @@ export const COLORS: Record<string, string> = {
   '8': '#8c96b3',
 };
 
-/**
- * The same colors at full strength, for small marks that must stand out on their own (the
- * day rings in the calendars), where the soft card tones would look washed out.
- */
-export const STRONG_COLORS: Record<string, string> = {
-  '11': '#ff6b6b',
-  '6': '#ffae42',
-  '5': '#f5c542',
-  '2': '#9bd65b',
-  '10': '#33c98a',
-  '7': '#29c4e0',
-  '9': '#4f8cff',
-  '1': '#9b9cff',
-  '3': '#a06bff',
-  '4': '#ff7ac6',
-  '8': '#8c96b3',
-};
-export const strongColorOf = (id: string) => STRONG_COLORS[id] ?? STRONG_COLORS[DEFAULT_COLOR]!;
-
 /** The order colors are offered in: around the color wheel, gray last. */
 export const COLOR_IDS = ['11', '6', '5', '2', '10', '7', '9', '1', '3', '4', '8'];
 
