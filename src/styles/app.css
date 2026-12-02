@@ -6,6 +6,8 @@
   --bg:#0a0a0a; --panel:#121212; --panel2:#1a1a1a; --hover:#202020;
   --line:#1f1f1f; --line2:#2e2e2e;
   --text:#f2f2f2; --muted:#9b9b9b; --faint:#5e5e5e;
+  /* How much of a task's color the day rings take (the rest is the background): soft, but brighter on dark. */
+  --ring-mix:62%; --ring-mix-done:26%;
   --accent:#f5f5f5; --on-accent:#0a0a0a; --danger:#ff6b6b; --ok:#4fc38a;
   /* the one color in the chrome: today's date */
   --today:#ff7a59;
@@ -23,6 +25,7 @@
   --bg:#ffffff; --panel:#ffffff; --panel2:#f3f3f3; --hover:#ededed;
   --line:#e8e8e8; --line2:#d4d4d4;
   --text:#111111; --muted:#5c5c5c; --faint:#8c8c8c;
+  --ring-mix:34%; --ring-mix-done:14%;
   --side:#fafafa; --shade:#f7f7f7; --backdrop:rgba(0,0,0,.28);
   --accent:#111111; --on-accent:#fff; --danger:#d03b3b; --ok:#1f9d5c;
   --today:#d9461f;

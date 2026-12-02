@@ -36,9 +36,9 @@ export function ringGradient(tasks: Task[]): string {
   return `conic-gradient(${stops.join(',')})`;
 }
 
-// Rings take the soft tone of the event cards' body (the color mixed into the background), in
-// either theme; finished tasks fade further.
-const arcColor = (t: Task) => `color-mix(in srgb,${colorOf(t.colorId)} ${t.done ? 14 : 34}%,var(--bg))`;
+// Rings take a soft tone of the task's color (mixed into the background by --ring-mix, set per
+// theme in app.css); finished tasks fade further.
+const arcColor = (t: Task) => `color-mix(in srgb,${colorOf(t.colorId)} var(${t.done ? '--ring-mix-done' : '--ring-mix'}),var(--bg))`;
 
 /**
  * The rings of a day: one full ring per task in its color, stacked outward from the date in
