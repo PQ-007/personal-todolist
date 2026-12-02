@@ -115,7 +115,8 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
           onCancel={() => setCustomOpen(false)}
         />
       )}
-      <Dialog label={tr(isNew ? 'modal.new' : 'modal.details')} onRequestClose={requestClose}>
+      {/* Picking a template keeps the usual size; the form itself gets the room of a big editor. */}
+      <Dialog label={tr(isNew ? 'modal.new' : 'modal.details')} onRequestClose={requestClose} className={picking ? undefined : 'taskdlg'}>
         <div className="mwrap" onKeyDown={onKeyDown}>
           <TaskHead
             isNew={isNew}
@@ -132,90 +133,113 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
             <TemplateStep onPick={pickTemplate} onBlank={() => setPicking(false)} />
           ) : (
             <>
-              <input
-                ref={titleRef}
-                className="mtitle"
-                placeholder={tr('modal.titlePlaceholder')}
-                aria-label={tr('modal.title')}
-                value={draft.title}
-                autoComplete="off"
-                onChange={(e) => change({ title: e.target.value })}
-                onKeyDown={(e) => {
-                  // Enter saves straight from the title (Ctrl/⌘+Enter is handled for the whole dialog).
-                  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !isImeKey(e)) {
-                    e.preventDefault();
-                    void save();
-                  }
-                }}
-              />
+              {/* Wide screens: title and notes on the left, the details in a column on the right. */}
+              <div className="mbody">
+                <div className="mtitlebox">
+                  <input
+                    ref={titleRef}
+                    className="mtitle"
+                    placeholder={tr('modal.titlePlaceholder')}
+                    aria-label={tr('modal.title')}
+                    value={draft.title}
+                    autoComplete="off"
+                    onChange={(e) => change({ title: e.target.value })}
+                    onKeyDown={(e) => {
+                      // Enter saves straight from the title (Ctrl/⌘+Enter is handled for the whole dialog).
+                      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !isImeKey(e)) {
+                        e.preventDefault();
+                        void save();
+                      }
+                    }}
+                  />
 
-              {isNew && <TemplateChip template={template} onChange={() => setPicking(true)} />}
+                  {isNew && <TemplateChip template={template} onChange={() => setPicking(true)} />}
 
-              {hint && hintForm && (
-                <DateHintBar
-                  form={hintForm}
-                  timed={!!hint.start}
-                  onUse={() => {
-                    change({ title: hint.title, when: hintForm });
-                    titleRef.current?.focus();
-                  }}
-                  onIgnore={() => setHintsOff(true)}
-                />
-              )}
+                  {hint && hintForm && (
+                    <DateHintBar
+                      form={hintForm}
+                      timed={!!hint.start}
+                      onUse={() => {
+                        change({ title: hint.title, when: hintForm });
+                        titleRef.current?.focus();
+                      }}
+                      onIgnore={() => setHintsOff(true)}
+                    />
+                  )}
+                </div>
 
-              {todo ? (
-                <TodoLength
-                  minutes={minutes}
-                  onChange={(m) => {
-                    setMinutes(m);
-                    setDirty(true);
-                  }}
-                />
-              ) : (
-                <>
-                  <WhenRow when={draft.when} onChange={changeWhen} showEnd={showEnd} onShowEnd={setShowEnd} />
-                  <div className="mopts">
-                    <RepeatSelect
-                      repeat={repeat.repeat}
-                      from={repeatFrom}
-                      disabled={!repeat.ready}
-                      onChange={(r) => {
-                        repeat.setRepeat(r);
+                <aside className="mside">
+                  {todo ? (
+                    <TodoLength
+                      minutes={minutes}
+                      onChange={(m) => {
+                        setMinutes(m);
                         setDirty(true);
                       }}
-                      onCustom={() => setCustomOpen(true)}
                     />
-                    {repeat.ready && (
-                      <RepeatUntil
-                        repeat={repeat.repeat}
-                        from={repeatFrom}
-                        onChange={(r) => {
-                          repeat.setRepeat(r);
-                          setDirty(true);
-                        }}
-                      />
-                    )}
-                    <ReminderSelect reminders={draft.reminders} allDay={draft.when.allDay} onChange={(reminders) => change({ reminders })} />
-                  </div>
-                </>
-              )}
+                  ) : (
+                    <>
+                      <section className="mfield">
+                        <h3 className="mfield-label">{tr('modal.date')}</h3>
+                        <WhenRow when={draft.when} onChange={changeWhen} showEnd={showEnd} onShowEnd={setShowEnd} />
+                      </section>
+                      <section className="mfield">
+                        <h3 className="mfield-label">{tr('rep.label')}</h3>
+                        <div className="mopts">
+                          <RepeatSelect
+                            repeat={repeat.repeat}
+                            from={repeatFrom}
+                            disabled={!repeat.ready}
+                            onChange={(r) => {
+                              repeat.setRepeat(r);
+                              setDirty(true);
+                            }}
+                            onCustom={() => setCustomOpen(true)}
+                          />
+                          {repeat.ready && (
+                            <RepeatUntil
+                              repeat={repeat.repeat}
+                              from={repeatFrom}
+                              onChange={(r) => {
+                                repeat.setRepeat(r);
+                                setDirty(true);
+                              }}
+                            />
+                          )}
+                        </div>
+                      </section>
+                      <section className="mfield">
+                        <h3 className="mfield-label">{tr('rem.label')}</h3>
+                        <div className="mopts">
+                          <ReminderSelect reminders={draft.reminders} allDay={draft.when.allDay} onChange={(reminders) => change({ reminders })} />
+                        </div>
+                      </section>
+                    </>
+                  )}
 
-              {/* A category brings its color; the color can still be changed afterwards. */}
-              <LabelPicker value={draft.label} onChange={(label) => change({ label, colorId: planner.categoryColor(label) ?? draft.colorId })} />
+                  <section className="mfield">
+                    <h3 className="mfield-label">{tr('label.field')}</h3>
+                    {/* A category brings its color; the color can still be changed afterwards. */}
+                    <LabelPicker value={draft.label} onChange={(label) => change({ label, colorId: planner.categoryColor(label) ?? draft.colorId })} />
+                  </section>
 
-              <label className="mtags">
-                <span>{tr('tags.label')}</span>
-                <input
-                  type="text"
-                  value={draft.tagsText}
-                  placeholder={tr('tags.placeholder')}
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={(e) => change({ tagsText: e.target.value })}
-                />
-              </label>
+                  <label className="mtags mfield">
+                    <span className="mfield-label">{tr('tags.label')}</span>
+                    <input
+                      type="text"
+                      value={draft.tagsText}
+                      placeholder={tr('tags.placeholder')}
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={(e) => change({ tagsText: e.target.value })}
+                    />
+                  </label>
+                </aside>
 
-              <NotesEditor value={draft.description} onChange={(description) => change({ description })} />
+                <div className="mnotes">
+                  <NotesEditor value={draft.description} onChange={(description) => change({ description })} />
+                </div>
+              </div>
 
               <div className="mfoot">
                 <TemplateButton

@@ -1,6 +1,6 @@
 import type { CSSProperties, MouseEvent } from 'react';
 import { addDays } from '../../domain/dates';
-import { findCategory, matchesFilter } from '../../domain/labels';
+import { filterHas, matchesFilter } from '../../domain/labels';
 import { MAX_SPAN, type View } from '../../domain/views';
 import { fmtDate, fmtRange, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../../i18n';
 import { planner, usePlanner, type Mode, type PlannerState, type SyncState } from '../../state/planner';
@@ -60,15 +60,16 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
   const state = usePlanner();
   const canInstall = useCanInstall();
   const { mode, view, span, range, sync, needAuth, settings, filter, categories, stack, stackOpen, unsent } = state;
-  const shownCategory = findCategory(categories, filter);
+  // The categories ticked in the filter, in the categories' order (none: everything shows).
+  const shown = filter === 'all' ? [] : categories.filter((c) => filter.includes(c.id));
   const plan = mode === 'plan';
   const weekly = view === 'workweek' || view === 'week';
   const syncKey = SYNC_TEXT[sync];
   const todoCount = stack.filter((s) => matchesFilter(s, filter)).length;
   const step = (n: number) => (plan ? planner.step(n) : planner.stepDay(n));
-  const menuAt = (e: MouseEvent<HTMLButtonElement>, label: string, items: MenuEntry[], alignRight = false) => {
+  const menuAt = (e: MouseEvent<HTMLButtonElement>, label: string, items: MenuEntry[], alignRight = false, live?: () => MenuEntry[]) => {
     const r = e.currentTarget.getBoundingClientRect();
-    onMenu({ x: alignRight ? r.right - 248 : r.left, y: r.bottom + 6, label, items });
+    onMenu({ x: alignRight ? r.right - 248 : r.left, y: r.bottom + 6, label, items, live });
   };
 
   const openViewMenu = (e: MouseEvent<HTMLButtonElement>) =>
@@ -90,13 +91,20 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
       },
     ]);
 
-  const openFilterMenu = (e: MouseEvent<HTMLButtonElement>) =>
-    menuAt(e, t('filter.label'), [
-      { label: t('filter.all'), icon: 'all', checked: filter === 'all', onSelect: () => planner.setFilter('all') },
-      ...categories.map((c) => ({ label: categoryName(c), color: categoryColor(c), checked: filter === c.id, onSelect: () => planner.setFilter(c.id) })),
+  /**
+   * Several categories can be ticked at once; the menu stays open while ticking and shows the
+   * filter as it is now. Only the tasks already loaded are filtered.
+   */
+  const filterItems = (): MenuEntry[] => {
+    const { filter: f, categories: cats } = planner.get();
+    return [
+      { label: t('filter.all'), icon: 'all', checked: f === 'all', keepOpen: true, onSelect: () => planner.setFilter('all') },
+      ...cats.map((c) => ({ label: categoryName(c), color: categoryColor(c), checked: filterHas(f, c.id), keepOpen: true, onSelect: () => planner.toggleFilter(c.id) })),
       { kind: 'separator' },
       { label: t('cat.edit'), icon: 'edit', onSelect: onCategories },
-    ]);
+    ];
+  };
+  const openFilterMenu = (e: MouseEvent<HTMLButtonElement>) => menuAt(e, t('filter.label'), filterItems(), false, filterItems);
 
   const openMoreMenu = (e: MouseEvent<HTMLButtonElement>) => {
     const prev = addDays(range.from, -7);
@@ -186,14 +194,24 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
 
         <button
           type="button"
-          className={'btn ghost filters' + (shownCategory ? ' on' : '')}
+          className={'btn ghost filters' + (shown.length ? ' on' : '')}
           aria-haspopup="menu"
-          title={t('filter.label')}
-          style={shownCategory ? ({ '--lc': categoryColor(shownCategory) } as CSSProperties) : undefined}
+          title={shown.length ? shown.map(categoryName).join(', ') : t('filter.label')}
+          style={shown.length ? ({ '--lc': categoryColor(shown[0]!) } as CSSProperties) : undefined}
           onClick={openFilterMenu}
         >
-          {shownCategory ? <i className="lbl-dot" aria-hidden="true" /> : <Icon name="all" size={16} />}
-          <span className="btn-label">{shownCategory ? categoryName(shownCategory) : t('filter.all')}</span>
+          {shown.length ? (
+            <span className="filter-dots" aria-hidden="true">
+              {shown.slice(0, 3).map((c) => (
+                <i key={c.id} className="lbl-dot" style={{ '--lc': categoryColor(c) } as CSSProperties} />
+              ))}
+            </span>
+          ) : (
+            <Icon name="all" size={16} />
+          )}
+          <span className="btn-label">
+            {shown.length === 1 ? categoryName(shown[0]!) : shown.length ? t('filter.some', { n: shown.length }) : t('filter.all')}
+          </span>
           <span className="chev">
             <Icon name="chevron-down" size={14} />
           </span>

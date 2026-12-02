@@ -171,7 +171,7 @@ export function App() {
         label: t('palette.filter', { name: categoryName(c) }),
         icon: 'all' as const,
         group: 'actions' as const,
-        run: () => planner.setFilter(c.id),
+        run: () => planner.setFilter([c.id]),
       })),
       { id: 'panel', label: t('panel.toggle'), icon: 'panel', hint: 'S', group: 'actions', run: () => planner.setStackOpen(!state.stackOpen) },
       { id: 'review', label: t('review.title'), icon: 'chart', hint: 'R', group: 'actions', run: () => setReviewOpen(true) },

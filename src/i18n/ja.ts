@@ -419,4 +419,5 @@ export const ja: Messages = {
   'rep.endsOnHint': '繰り返す最後の日（空欄：終了なし）',
   'tv.allDetails': '詳細を編集',
   'tv.noNotes': 'メモはまだありません。「編集」で追加できます。',
+  'filter.some': '{n}カテゴリ',
 };

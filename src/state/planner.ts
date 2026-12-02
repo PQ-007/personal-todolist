@@ -10,7 +10,7 @@ import type { RoutineItem } from '../domain/routines';
 import { copyOf, placeCopy, weekCopies } from '../domain/clipboard';
 import { addDays, startOfDay } from '../domain/dates';
 import { doneAfterNotes } from '../domain/markdown/tasks';
-import { findCategory, matchesFilter, missingBuiltins, newCategoryId, type Category, type Label, type LabelFilter } from '../domain/labels';
+import { filterHas, filterWithout, findCategory, matchesFilter, toggleFilter, missingBuiltins, newCategoryId, type Category, type Label, type LabelFilter } from '../domain/labels';
 import type { StackItem } from '../domain/stack';
 import type { NewTask, Task } from '../domain/types';
 import { clampSpan, sameRange, stepDay, visibleRange, type View } from '../domain/views';
@@ -252,9 +252,14 @@ export class Planner {
     saveMode(mode);
     this.set({ mode });
   }
+  /** Which categories show. Only the tasks already loaded are filtered: nothing is fetched. */
   setFilter(filter: LabelFilter) {
     saveFilter(filter);
     this.set({ filter });
+  }
+  /** Ticks or unticks one category in the filter (several can be shown at once). */
+  toggleFilter(id: Label) {
+    this.setFilter(toggleFilter(this.state.filter, id));
   }
 
   /* ---------- categories (saved in this browser; tasks store only the id) ---------- */
@@ -290,7 +295,7 @@ export class Planner {
   /** Removes a category. Its tasks keep their colors and simply have no category any more. */
   removeCategory(id: Label) {
     this.setCategories(this.state.categories.filter((c) => c.id !== id));
-    if (this.state.filter === id) this.setFilter('all');
+    if (filterHas(this.state.filter, id)) this.setFilter(filterWithout(this.state.filter, id));
   }
 
   /* ---------- auth & settings ---------- */

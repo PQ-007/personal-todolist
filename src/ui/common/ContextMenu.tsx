@@ -14,6 +14,8 @@ export type MenuEntry =
       checked?: boolean;
       danger?: boolean;
       disabled?: boolean;
+      /** Picking it leaves the menu open (e.g. ticking several categories); see `MenuState.live`. */
+      keepOpen?: boolean;
       onSelect: () => void;
     }
   | { kind: 'separator' }
@@ -29,6 +31,8 @@ export interface MenuState {
   y: number;
   label: string;
   items: MenuEntry[];
+  /** The items as they are now, read on every render, so a menu left open shows what its items changed. */
+  live?: () => MenuEntry[];
 }
 
 const EDGE = 8;
@@ -100,7 +104,7 @@ export function ContextMenu({ menu, onClose }: { menu: MenuState; onClose: () =>
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {menu.items.map((item, i) => {
+      {(menu.live?.() ?? menu.items).map((item, i) => {
         if (item.kind === 'separator') return <div key={i} className="ctxsep" role="separator" />;
         if (item.kind === 'chips') {
           return (
@@ -184,7 +188,7 @@ export function ContextMenu({ menu, onClose }: { menu: MenuState; onClose: () =>
             className={'ctxitem' + (item.danger ? ' danger' : '')}
             disabled={item.disabled}
             onClick={() => {
-              onClose();
+              if (!item.keepOpen) onClose();
               item.onSelect();
             }}
           >

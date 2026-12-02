@@ -50,11 +50,12 @@ export type Theme = 'dark' | 'light';
 export const loadTheme = (): Theme => (read(THEME_KEY) === 'light' ? 'light' : 'dark');
 export const saveTheme = (t: Theme) => write(THEME_KEY, t);
 
+/** Saved as "all" or the category ids joined by commas (ids have none); one id is the older single filter. */
 export const loadFilter = (): LabelFilter => {
-  const f = read(FILTER_KEY);
-  return isLabel(f) ? f : 'all';
+  const ids = (read(FILTER_KEY) ?? '').split(',').filter(isLabel);
+  return ids.length ? ids : 'all';
 };
-export const saveFilter = (f: LabelFilter) => write(FILTER_KEY, f);
+export const saveFilter = (f: LabelFilter) => write(FILTER_KEY, f === 'all' ? 'all' : f.join(','));
 
 const CATEGORIES_KEY = 'planner_categories';
 /** Which set of built-in categories a saved list has been given (2: the ten of BUILTIN_CATEGORIES). */

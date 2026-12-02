@@ -69,4 +69,16 @@ describe('saving Google API calls', () => {
     await p.peek(later, addDays(later, 30));
     expect(calls.list).toBe(2);
   });
+
+  it('changes the category filter without asking Google, keeping every task loaded', async () => {
+    const { p, calls } = await setup();
+    const loaded = p.get().tasks.length;
+    p.toggleFilter('work');
+    p.toggleFilter('personal');
+    p.toggleFilter('work');
+    p.setFilter('all');
+    await p.idle();
+    expect(calls.list).toBe(0);
+    expect(p.get().tasks.length).toBe(loaded);
+  });
 });

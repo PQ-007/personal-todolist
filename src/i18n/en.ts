@@ -418,6 +418,7 @@ export const en = {
   'rep.endsOnHint': 'Last day it repeats (empty: never ends)',
   'tv.allDetails': 'Edit details',
   'tv.noNotes': 'No notes yet. Press Edit to add some.',
+  'filter.some': '{n} categories',
 };
 
 export type MsgKey = keyof typeof en;

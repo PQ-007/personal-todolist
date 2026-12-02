@@ -6,8 +6,12 @@
  * touches the tasks. The built-in categories (BUILTIN_CATEGORIES) are what everyone starts with.
  */
 export type Label = string;
-/** Which tasks to show: everything, or one category. Tasks without one only show under "all". */
-export type LabelFilter = 'all' | Label;
+/**
+ * Which tasks to show: everything, or the tasks in any of some categories (never an empty
+ * list). Tasks without a category only show under "all". Filtering happens on the tasks
+ * already loaded; it never loads anything.
+ */
+export type LabelFilter = 'all' | readonly Label[];
 
 export interface Category {
   id: Label;
@@ -74,6 +78,16 @@ export function newCategoryId(list: readonly Category[], now = Date.now()): Labe
 
 export const findCategory = (list: readonly Category[], id: Label | undefined) => (id ? list.find((c) => c.id === id) : undefined);
 
-export const matchesFilter = (t: { label?: Label }, f: LabelFilter) => f === 'all' || t.label === f;
-/** The category new tasks get under a filter. */
-export const labelFor = (f: LabelFilter): Label | undefined => (f === 'all' ? undefined : f);
+export const matchesFilter = (t: { label?: Label }, f: LabelFilter) => f === 'all' || (t.label != null && f.includes(t.label));
+/** The category new tasks get under a filter: the one category shown, if just one is. */
+export const labelFor = (f: LabelFilter): Label | undefined => (f !== 'all' && f.length === 1 ? f[0] : undefined);
+/** Whether category `id` is ticked in the filter ("all" ticks none). */
+export const filterHas = (f: LabelFilter, id: Label) => f !== 'all' && f.includes(id);
+/** Ticks or unticks category `id`; with none left, everything shows again. */
+export function toggleFilter(f: LabelFilter, id: Label): LabelFilter {
+  const cur = f === 'all' ? [] : f;
+  const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+  return next.length ? next : 'all';
+}
+/** The filter without category `id` (deleted). */
+export const filterWithout = (f: LabelFilter, id: Label): LabelFilter => (filterHas(f, id) ? toggleFilter(f, id) : f);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_CATEGORIES, cleanCategories, DEFAULT_CATEGORIES, missingBuiltins, newCategoryId } from '../src/domain/labels';
+import { BUILTIN_CATEGORIES, cleanCategories, DEFAULT_CATEGORIES, filterWithout, labelFor, matchesFilter, missingBuiltins, newCategoryId, toggleFilter } from '../src/domain/labels';
+import { loadFilter, saveFilter } from '../src/state/settings';
 import { stepDay, visibleRange } from '../src/domain/views';
 import { weekReview } from '../src/domain/review';
 import type { Task } from '../src/domain/types';
@@ -76,5 +77,48 @@ describe('saved categories', () => {
     expect(first.map((c) => c.id)).toContain('health');
     saveCategories(first.filter((c) => c.id !== 'health'));
     expect(loadCategories().map((c) => c.id)).not.toContain('health');
+  });
+});
+
+describe('category filter with several categories', () => {
+  it('ticks and unticks categories, back to everything when none is left', () => {
+    let f = toggleFilter('all', 'work');
+    expect(f).toEqual(['work']);
+    f = toggleFilter(f, 'health');
+    expect(f).toEqual(['work', 'health']);
+    f = toggleFilter(f, 'work');
+    expect(f).toEqual(['health']);
+    expect(toggleFilter(f, 'health')).toBe('all');
+  });
+
+  it('shows tasks in any ticked category, and uncategorized ones only under all', () => {
+    const f = ['work', 'health'];
+    expect(matchesFilter({ label: 'work' }, f)).toBe(true);
+    expect(matchesFilter({ label: 'health' }, f)).toBe(true);
+    expect(matchesFilter({ label: 'personal' }, f)).toBe(false);
+    expect(matchesFilter({}, f)).toBe(false);
+    expect(matchesFilter({}, 'all')).toBe(true);
+  });
+
+  it('gives new tasks the category only when just one is shown', () => {
+    expect(labelFor(['work'])).toBe('work');
+    expect(labelFor(['work', 'health'])).toBeUndefined();
+    expect(labelFor('all')).toBeUndefined();
+  });
+
+  it('drops a deleted category from the filter', () => {
+    expect(filterWithout(['work', 'health'], 'work')).toEqual(['health']);
+    expect(filterWithout(['work'], 'work')).toBe('all');
+    expect(filterWithout(['health'], 'work')).toEqual(['health']);
+  });
+
+  it('is remembered, and reads the older single-category filter', () => {
+    localStorage.clear();
+    saveFilter(['work', 'health']);
+    expect(loadFilter()).toEqual(['work', 'health']);
+    saveFilter('all');
+    expect(loadFilter()).toBe('all');
+    localStorage.setItem('planner_filter', 'personal');
+    expect(loadFilter()).toEqual(['personal']);
   });
 });
