@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import { addDays, sameDay, startOfDay, ymd } from '../../domain/dates';
 import { matchesFilter } from '../../domain/labels';
 import { monthGrid, rangeDays } from '../../domain/views';
 import { fmtDate, t } from '../../i18n';
 import { planner, usePlanner } from '../../state/planner';
 import { useNow } from '../common/hooks';
+import { useSlideIn } from '../common/motion';
 import { DayRing, tasksByDay } from './rings';
 
 const MONTHS = Array.from({ length: 12 }, (_, m) => m);
@@ -24,10 +26,12 @@ export function YearView() {
     range.from,
     to,
   );
+  const ref = useRef<HTMLDivElement>(null);
+  useSlideIn(ref, year, ':scope > *');
   const weekdays = rangeDays({ from: monthGrid(new Date(year, 0, 1)).from, days: 7 });
 
   return (
-    <div className="year" role="region" aria-label={t('year.label')}>
+    <div ref={ref} className="year" role="region" aria-label={t('year.label')}>
       {MONTHS.map((m) => {
         const first = new Date(year, m, 1);
         const cells = rangeDays(monthGrid(first));

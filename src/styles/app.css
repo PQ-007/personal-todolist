@@ -1168,3 +1168,19 @@ dialog.review{width:min(560px,94vw)}
 @media (max-width:520px){.rv{padding:14px 16px 18px}.rv-range{min-width:0}.rv-head{gap:4px}}
 .f-head{position:relative}
 .f-review{position:absolute;top:4px;right:0}
+
+/* ---------- gliding selection (ui/common/motion.tsx): the highlight moves to what you pick ---------- */
+.glider{position:absolute;left:0;top:0;width:var(--gw,0);height:var(--gh,0);transform:translate(var(--gx,0),var(--gy,0));pointer-events:none;
+  transition:transform .42s cubic-bezier(.32,.72,0,1),width .42s cubic-bezier(.32,.72,0,1),height .42s cubic-bezier(.32,.72,0,1),opacity .18s}
+.glider:not([data-ready]),.glider[data-hidden]{opacity:0}
+@media (prefers-reduced-motion:reduce){.glider{transition:none}}
+.modes,.pp-tabs,.mini-grid{position:relative}
+.modes > .mode,.pp-tabs > .tab{position:relative}
+.modes > .glider{border-radius:7px;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.25),0 0 0 1px var(--line2)}
+:root[data-theme="light"] .modes > .glider{box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px var(--line2)}
+.modes > .glider ~ .mode.on,:root[data-theme="light"] .modes > .glider ~ .mode.on{background:transparent;box-shadow:none}
+/* Panel tabs: the underline glides. */
+.pp-tabs > .glider{height:2px;transform:translate(var(--gx,0),calc(var(--gy,0) + var(--gh,0) - 2px));background:var(--accent)}
+.pp-tabs > .glider ~ .tab.on{border-color:transparent}
+.mini-grid > .glider{border-radius:50%;background:color-mix(in srgb,var(--text) 9%,transparent)}
+.mini-grid > .glider ~ .mini-day.sel span{background:transparent}

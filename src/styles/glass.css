@@ -1,0 +1,189 @@
+/* ==========================================================================
+   Liquid glass: a soft ambient light behind everything, and the app's surfaces (top bar,
+   sidebars, calendar, dialogs, menus) as frosted, translucent panes with a bright top edge.
+   Loaded after app.css and layered on top of it: the panel colors become translucent, so
+   everything drawn on a panel turns to glass with it.
+   ========================================================================== */
+:root{
+  /* the light the glass shows through: one soft wash from above */
+  --ambient:radial-gradient(90vmax 60vmax at 50% -25%,rgba(255,255,255,.09),transparent 70%),linear-gradient(#0b0b0f,#060608);
+  --glass:rgba(26,26,32,.24);
+  --glass-strong:rgba(22,22,28,.5);
+  --glass-sticky:rgba(18,18,24,.38);
+  --glass-edge:rgba(255,255,255,.09);
+  --glass-hi:rgba(255,255,255,.11);
+  --glass-shadow:0 10px 36px rgba(0,0,0,.36);
+  --blur:blur(22px) saturate(180%);
+  --blur-strong:blur(34px) saturate(190%);
+  --r-glass:22px;
+
+  /* app.css's surfaces, made translucent */
+  --panel:rgba(255,255,255,.03);
+  --panel2:rgba(255,255,255,.07);
+  --hover:rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.075);
+  --line2:rgba(255,255,255,.14);
+  --side:transparent;
+  --shade:rgba(255,255,255,.022);
+  --backdrop:rgba(4,4,8,.34);
+  --pop:var(--glass-shadow);
+}
+:root[data-theme="light"]{
+  --ambient:radial-gradient(90vmax 60vmax at 50% -25%,rgba(255,255,255,.95),transparent 70%),linear-gradient(#e9ebf1,#dfe2ea);
+  --glass:rgba(255,255,255,.3);
+  --glass-strong:rgba(255,255,255,.56);
+  --glass-sticky:rgba(255,255,255,.44);
+  --glass-edge:rgba(255,255,255,.75);
+  --glass-hi:rgba(255,255,255,.95);
+  --glass-shadow:0 10px 36px rgba(40,50,90,.12),0 0 0 1px rgba(20,30,60,.05);
+
+  --panel:rgba(255,255,255,.28);
+  --panel2:rgba(20,30,60,.05);
+  --hover:rgba(20,30,60,.06);
+  --line:rgba(20,30,60,.08);
+  --line2:rgba(20,30,60,.13);
+  --side:transparent;
+  --shade:rgba(20,30,60,.022);
+  --backdrop:rgba(30,36,60,.16);
+}
+
+/* The one recipe every glass surface shares. */
+.top-tools,.modes,.nav,
+.side,.plan > main,.planpanel,
+dialog,.ctxmenu,.toast,.tplpick,
+.f-card,.focus.compact .f-card{
+  background:var(--glass);
+  -webkit-backdrop-filter:var(--blur);
+  backdrop-filter:var(--blur);
+  border:1px solid var(--glass-edge);
+  box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow);
+}
+
+body{background:var(--ambient);background-attachment:fixed}
+
+/* ---------- frame: floating panes with room around them ---------- */
+.app{gap:10px;padding:0 10px 10px}
+.plan{gap:10px}
+.side,.plan > main,.planpanel{border-radius:var(--r-glass);overflow:hidden}
+.side{overflow:auto}
+.side .mini{border-bottom:1px solid var(--line)}
+
+/* ---------- top bar: capsules on the ambient light, labels left to tooltips ---------- */
+.top{background:transparent;border-bottom:0;padding:0 2px;padding-top:env(safe-area-inset-top)}
+.top-row{height:60px;gap:8px;overflow:visible}
+.top h1{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0 4px}
+.modes{margin:0;padding:3px;border-radius:99px;gap:0}
+.mode{height:32px;width:38px;padding:0;justify-content:center;border-radius:99px}
+.mode .btn-label{display:none}
+.mode.on{background:var(--hover);box-shadow:inset 0 1px 0 var(--glass-hi)}
+/* The selected pill glides between modes and tabs (see .glider in app.css). */
+.modes > .glider,.pp-tabs > .glider,:root[data-theme="light"] .modes > .glider{border-radius:99px;background:var(--hover);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.pp-tabs > .glider{height:var(--gh,0);transform:translate(var(--gx,0),var(--gy,0))}
+.pp-tabs > .glider ~ .tab.on{background:transparent;box-shadow:none}
+.nav{padding:3px;border-radius:99px}
+.nav .iconbtn{width:32px;height:32px;border-radius:99px}
+.nav .today{height:32px;padding:0 12px;border-radius:99px}
+.top-tools{display:flex;align-items:center;gap:2px;padding:3px;border-radius:99px}
+.top-tools .iconbtn,.top-tools .btn{height:32px;border-radius:99px}
+.top-tools .iconbtn{width:34px}
+.search{min-width:0;width:34px;height:32px;padding:0;margin:0;justify-content:center;border:0;border-radius:99px;background:transparent;color:var(--muted)}
+.search:hover{background:var(--hover);color:var(--text)}
+.search .btn-label,.search kbd{display:none}
+.filters{margin:0;padding:0 10px;max-width:none}
+.filters .btn-label,.filters .chev{display:none}
+.filters.on{background:color-mix(in srgb,var(--lc) 18%,transparent)}
+.viewmenu{padding:0 10px 0 12px}
+.viewmenu .chev{opacity:.6}
+.newbtn{width:40px;height:40px;padding:0;margin:0 0 0 2px;border-radius:50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 20px rgba(0,0,0,.28)}
+.newbtn .btn-label{display:none}
+.badge{top:-2px;right:-2px}
+
+/* ---------- buttons and fields: soft pills ---------- */
+.btn{border-radius:99px;border-color:var(--line2);background:var(--panel2)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.iconbtn{border-radius:99px}
+.x{border-radius:99px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{border-radius:10px}
+.mwhen input[type=date],.mwhen input[type=time],.mtags input,.mrepeat select,.rp select,.muntil input,.rp-num,
+.rp-ends input[type=date],.st-field input,.tpl .st-field select,.rt-edit input,.rt-edit select,.mdedit{
+  background:var(--panel2);border-color:var(--line)
+}
+.mdedit{border-radius:16px}
+
+/* ---------- calendar: sticky edges frosted, so what scrolls under them stays readable ---------- */
+.corner,.dh,.adlabel,.adcell,.times,.month-dow{
+  background:var(--glass-sticky);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  backdrop-filter:blur(20px) saturate(160%);
+}
+.dcol.today{background-color:color-mix(in srgb,var(--accent) 3%,transparent)}
+/* Event cards: a little glass of their own, so the grid lines don't show through them. */
+.card,.chip,.mchip.allday{-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
+.card{border-radius:10px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 9%,transparent) 85%)}
+.card:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 32%,transparent),color-mix(in srgb,var(--c) 13%,transparent) 85%)}
+.chip,.mchip.allday{background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 9%,transparent) 85%)}
+.chip:hover,.mchip.allday:hover{background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 32%,transparent),color-mix(in srgb,var(--c) 13%,transparent) 85%)}
+
+/* Finished tasks: clear glass, not white blocks. */
+:root[data-theme="light"] .card.isdone,:root[data-theme="light"] .chip.done{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-theme="light"] .card.isdone:hover{background:rgba(255,255,255,.26)}
+
+/* ---------- mini calendar: rings in full color, so they hold up on glass ---------- */
+:root{--ring-mix:82%;--ring-mix-done:40%}
+:root[data-theme="light"]{--ring-mix:80%;--ring-mix-done:42%}
+.mini-day.past .ring{opacity:.85}
+
+/* ---------- side panels ---------- */
+.planpanel .tabs,.pp-tabs{border-bottom:0}
+.pp-tabs{padding:8px 10px 0}
+.pp-tabs .tab{border:0;border-radius:99px;margin:0;padding:6px 4px}
+.pp-tabs .tab.on{background:var(--hover);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.stack{border-top:0}
+.scard,.lib-tpl{border-radius:12px}
+
+/* ---------- focus mode: the day on glass ---------- */
+.focus-main{background:transparent}
+.f-card{border-radius:var(--r-glass)}
+/* Glass inside a glass pane: thinner, so the two layers don't add up to a solid block. */
+.side .focus.compact .f-card{background:rgba(255,255,255,.04);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-theme="light"] .side .focus.compact .f-card{background:rgba(255,255,255,.22)}
+
+/* ---------- dialogs, menus, toasts: thicker glass ---------- */
+dialog,.ctxmenu,.toast,.tplpick{background:var(--glass-strong);-webkit-backdrop-filter:var(--blur-strong);backdrop-filter:var(--blur-strong)}
+dialog{border-radius:26px}
+dialog::backdrop{background:var(--backdrop);-webkit-backdrop-filter:blur(10px) saturate(120%);backdrop-filter:blur(10px) saturate(120%)}
+.ctxmenu{border-radius:18px;padding:6px}
+.ctxitem{border-radius:10px}
+.toast{border-radius:99px;padding:10px 12px 10px 18px}
+/* Footers kept in view over scrolling content: frosted too. */
+.mwrap > .mfoot,.tv-foot{background:transparent;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.tv-head{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,transparent),transparent 60%)}
+:root[data-theme="light"] .tv-head{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,transparent),transparent 60%)}
+.tplstep .tplpick-search{background:var(--panel2);border-radius:14px}
+
+/* ---------- small screens: thinner gaps, and panels that float over the calendar ---------- */
+@media (max-width:1100px){
+  .planpanel{top:0;right:0;bottom:0;box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow)}
+}
+@media (max-width:720px){
+  .app{gap:6px;padding:0 6px 6px}
+  .plan{gap:6px}
+  .top-row{height:54px;gap:5px}
+  /* New lives in the ⋯ menu on phones, as before; the capsules get a little tighter. */
+  .mode{width:34px}
+  .nav .iconbtn{width:30px}
+  .nav .today{padding:0 8px}
+  .top-tools .iconbtn,.filters,.viewmenu{width:32px;padding:0;justify-content:center}
+  .side,.plan > main,.planpanel{border-radius:18px}
+  dialog{border-radius:22px}
+}
+@media (max-width:640px){
+  dialog.tview{border-radius:0;border:0}
+}
+
+/* Browsers without backdrop blur: the glass keeps its shape, just more opaque. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--glass:rgba(22,22,28,.92);--glass-strong:rgba(22,22,28,.97);--glass-sticky:rgba(18,18,24,.96)}
+  :root[data-theme="light"]{--glass:rgba(255,255,255,.92);--glass-strong:rgba(255,255,255,.97);--glass-sticky:rgba(255,255,255,.96)}
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addDays, sameDay, startOfDay, ymd } from '../../domain/dates';
 import { matchesFilter } from '../../domain/labels';
 import type { Task } from '../../domain/types';
@@ -8,6 +8,7 @@ import { planner, usePlanner } from '../../state/planner';
 import { useNow } from '../common/hooks';
 import { DayRing, tasksByDay } from './rings';
 import { Icon } from '../common/Icon';
+import { Glider, useSlideIn } from '../common/motion';
 
 /**
  * A small month calendar: today is filled, the selected day is shaded, the days on screen sit
@@ -53,6 +54,10 @@ export function MiniCalendar() {
   const byDay = tasksByDay([...known, ...tasks].filter((task) => matchesFilter(task, filter)), grid.from, gridEnd);
   const weekdays = cells.slice(0, 7);
 
+  // A month page slides in from the side it comes from.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useSlideIn(gridRef, month.getTime());
+
   return (
     <section className="mini" aria-label={t('mini.label')}>
       <div className="mini-head">
@@ -64,7 +69,8 @@ export function MiniCalendar() {
           <Icon name="chevron-right" size={16} />
         </button>
       </div>
-      <div className="mini-grid" role="grid">
+      <div ref={gridRef} className="mini-grid" role="grid">
+        <Glider target=":scope > .mini-day.sel > span" />
         {weekdays.map((d) => (
           <span key={ymd(d)} className={'mini-dow' + (d.getDay() % 6 === 0 ? ' weekend' : '')} aria-hidden="true">
             {fmtDate(d, { weekday: 'narrow' })}

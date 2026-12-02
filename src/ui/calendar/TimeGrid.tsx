@@ -19,6 +19,7 @@ import { planner, usePlanner } from '../../state/planner';
 import { CREATE_SNAP_MIN, HPX, PPM, SNAP_MIN } from './constants';
 import { isStackDrag, overStack, placeDragged, stackDrag } from '../common/dnd';
 import { useNow } from '../common/hooks';
+import { useSlideIn } from '../common/motion';
 import { Icon } from '../common/Icon';
 import { LabelTag } from '../common/LabelTag';
 import { repeats, saveMoved } from '../task/recurring';
@@ -88,6 +89,8 @@ export function TimeGrid({ days, onOpen, onCreate }: Props) {
   useEffect(() => {
     if (calRef.current) calRef.current.scrollTop = 7 * HPX - 8;
   }, []);
+  // The next (or previous) days slide in from their side; the time column stays put.
+  useSlideIn(calRef, days[0]?.getTime() ?? 0, '.dh, .adcell, .dcol');
 
   // A stack drag can end anywhere (or be cancelled with Escape); always clear the preview.
   useEffect(() => {

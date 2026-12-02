@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { t, type MsgKey } from '../../i18n';
 import type { MenuState } from '../common/ContextMenu';
+import { Glider, useSlideIn } from '../common/motion';
 import { LibraryPanel } from '../stack/LibraryPanel';
 import { StackPanel } from '../stack/StackPanel';
 
@@ -36,9 +37,17 @@ export function PlanPanel({ onMenu, onAdd }: { onMenu: (menu: MenuState) => void
       /* storage unavailable: the tab is remembered for this session only */
     }
   };
+  // The next tab's content slides in from the side its tab is on.
+  const ref = useRef<HTMLElement>(null);
+  useSlideIn(
+    ref,
+    TABS.findIndex((x) => x.tab === tab),
+    ':scope > :not(.pp-tabs)',
+  );
   return (
-    <aside className="planpanel" aria-label={t('panel.toggle')}>
+    <aside ref={ref} className="planpanel" aria-label={t('panel.toggle')}>
       <div className="tabs pp-tabs" role="tablist">
+        <Glider target=":scope > .on" />
         {TABS.map((x) => (
           <button key={x.tab} type="button" role="tab" aria-selected={tab === x.tab} className={'tab' + (tab === x.tab ? ' on' : '')} onClick={() => pick(x.tab)}>
             {t(x.label)}

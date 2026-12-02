@@ -9,6 +9,7 @@ import type { MenuEntry, MenuState } from '../common/ContextMenu';
 import { categoryColor, categoryName } from '../common/category';
 import { installApp, useCanInstall } from './install';
 import { Icon, type IconName } from '../common/Icon';
+import { Glider } from '../common/motion';
 
 const SYNC_TEXT: Record<SyncState, MsgKey | null> = {
   '': null,
@@ -145,6 +146,7 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
     <header className="top">
       <div className="top-row">
         <div className="modes" role="tablist" aria-label={t('mode.label')}>
+          <Glider target=":scope > .on" />
           {MODES.map((m) => (
             <button
               key={m.mode}
@@ -186,70 +188,83 @@ export function TopBar({ theme, onToggleTheme, onNew, onSettings, onCategories, 
 
         <span className="sp" />
 
-        <button type="button" className="search" onClick={onPalette} aria-keyshortcuts="Control+K Meta+K">
-          <Icon name="search" size={16} />
-          <span className="btn-label">{t('search.button')}</span>
-          <kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd>
-        </button>
+        {/* The tools, together: search, categories, view, side panel and the rest in ⋯. */}
+        <div className="top-tools">
+          <button
+            type="button"
+            className="search"
+            onClick={onPalette}
+            aria-label={t('search.button')}
+            title={`${t('search.button')} (${MAC ? '⌘K' : 'Ctrl K'})`}
+            aria-keyshortcuts="Control+K Meta+K"
+          >
+            <Icon name="search" size={16} />
+            <span className="btn-label">{t('search.button')}</span>
+            <kbd>{MAC ? '⌘K' : 'Ctrl K'}</kbd>
+          </button>
 
-        <button
-          type="button"
-          className={'btn ghost filters' + (shown.length ? ' on' : '')}
-          aria-haspopup="menu"
-          title={shown.length ? shown.map(categoryName).join(', ') : t('filter.label')}
-          style={shown.length ? ({ '--lc': categoryColor(shown[0]!) } as CSSProperties) : undefined}
-          onClick={openFilterMenu}
-        >
-          {shown.length ? (
-            <span className="filter-dots" aria-hidden="true">
-              {shown.slice(0, 3).map((c) => (
-                <i key={c.id} className="lbl-dot" style={{ '--lc': categoryColor(c) } as CSSProperties} />
-              ))}
+          <button
+            type="button"
+            className={'btn ghost filters' + (shown.length ? ' on' : '')}
+            aria-haspopup="menu"
+            aria-label={`${t('filter.label')}: ${shown.length ? shown.map(categoryName).join(', ') : t('filter.all')}`}
+            title={shown.length ? shown.map(categoryName).join(', ') : t('filter.label')}
+            style={shown.length ? ({ '--lc': categoryColor(shown[0]!) } as CSSProperties) : undefined}
+            onClick={openFilterMenu}
+          >
+            {shown.length ? (
+              <span className="filter-dots" aria-hidden="true">
+                {shown.slice(0, 3).map((c) => (
+                  <i key={c.id} className="lbl-dot" style={{ '--lc': categoryColor(c) } as CSSProperties} />
+                ))}
+              </span>
+            ) : (
+              <Icon name="all" size={16} />
+            )}
+            <span className="btn-label">
+              {shown.length === 1 ? categoryName(shown[0]!) : shown.length ? t('filter.some', { n: shown.length }) : t('filter.all')}
             </span>
-          ) : (
-            <Icon name="all" size={16} />
-          )}
-          <span className="btn-label">
-            {shown.length === 1 ? categoryName(shown[0]!) : shown.length ? t('filter.some', { n: shown.length }) : t('filter.all')}
-          </span>
-          <span className="chev">
-            <Icon name="chevron-down" size={14} />
-          </span>
-        </button>
+            <span className="chev">
+              <Icon name="chevron-down" size={14} />
+            </span>
+          </button>
 
+          {plan && (
+            <>
+              <button type="button" className="btn ghost viewmenu" aria-haspopup="menu" title={t('view.label')} onClick={openViewMenu}>
+                {/* On phones the view's icon stands in for its name. */}
+                <span className="viewmenu-icon">
+                  <Icon name={view === 'day' && span > 1 ? 'week' : VIEWS.find((v) => v.view === view)!.icon} size={17} />
+                </span>
+                <span className="viewmenu-name">{viewName(view, span)}</span>
+                <span className="chev">
+                  <Icon name="chevron-down" size={14} />
+                </span>
+              </button>
+              <button
+                type="button"
+                className={'iconbtn paneltoggle' + (stackOpen ? ' on' : '')}
+                aria-label={t('panel.toggle')}
+                title={`${t('panel.toggle')} (S)`}
+                aria-pressed={stackOpen}
+                aria-keyshortcuts="s"
+                onClick={() => planner.setStackOpen(!stackOpen)}
+              >
+                <Icon name="panel" />
+                {!stackOpen && todoCount > 0 && <span className="badge">{todoCount}</span>}
+              </button>
+            </>
+          )}
+          <button type="button" className="iconbtn" aria-label={t('more.menu')} title={t('more.menu')} aria-haspopup="menu" onClick={openMoreMenu}>
+            <Icon name="more" />
+          </button>
+        </div>
         {plan && (
-          <>
-            <button type="button" className="btn ghost viewmenu" aria-haspopup="menu" onClick={openViewMenu}>
-              {/* On phones the view's icon stands in for its name. */}
-              <span className="viewmenu-icon">
-                <Icon name={view === 'day' && span > 1 ? 'week' : VIEWS.find((v) => v.view === view)!.icon} size={17} />
-              </span>
-              <span className="viewmenu-name">{viewName(view, span)}</span>
-              <span className="chev">
-                <Icon name="chevron-down" size={14} />
-              </span>
-            </button>
-            <button
-              type="button"
-              className={'iconbtn paneltoggle' + (stackOpen ? ' on' : '')}
-              aria-label={t('panel.toggle')}
-              title={`${t('panel.toggle')} (S)`}
-              aria-pressed={stackOpen}
-              aria-keyshortcuts="s"
-              onClick={() => planner.setStackOpen(!stackOpen)}
-            >
-              <Icon name="panel" />
-              {!stackOpen && todoCount > 0 && <span className="badge">{todoCount}</span>}
-            </button>
-            <button type="button" className="btn primary newbtn" aria-keyshortcuts="c" title={`${t('new.task')} (C)`} onClick={onNew}>
-              <Icon name="plus" size={16} />
-              <span className="btn-label">{t('new.task')}</span>
-            </button>
-          </>
+          <button type="button" className="btn primary newbtn" aria-keyshortcuts="c" aria-label={t('new.task')} title={`${t('new.task')} (C)`} onClick={onNew}>
+            <Icon name="plus" size={16} />
+            <span className="btn-label">{t('new.task')}</span>
+          </button>
         )}
-        <button type="button" className="iconbtn" aria-label={t('more.menu')} title={t('more.menu')} aria-haspopup="menu" onClick={openMoreMenu}>
-          <Icon name="more" />
-        </button>
       </div>
       {settings.mode === 'google' && needAuth && (
         <div className="authbar">

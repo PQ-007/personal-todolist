@@ -9,6 +9,7 @@ import { planner, usePlanner } from '../../state/planner';
 import { isStackDrag, placeDraggedOn } from '../common/dnd';
 import { Icon } from '../common/Icon';
 import { useMedia, useNow } from '../common/hooks';
+import { useSlideIn } from '../common/motion';
 import { repeats } from '../task/recurring';
 
 /** Sizes in px that decide how many tasks fit in a day cell (see .mcell, .mnum and .mchip). */
@@ -56,6 +57,7 @@ export function MonthView({ onOpen }: { onOpen: (id: string) => void }) {
   const tasks = all.filter((task) => matchesFilter(task, filter)).sort(byStart);
   const days = rangeDays(range);
   const ref = useRef<HTMLDivElement>(null);
+  useSlideIn(ref, range.from.getTime(), '.mcell');
   // Phones show each task as a dot in its color (names don't fit), so more of them fit.
   const compact = useMedia('(max-width: 720px)');
   const fitChips = useChipsPerCell(ref, days.length / 7);

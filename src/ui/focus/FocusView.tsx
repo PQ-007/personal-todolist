@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import { colorVars } from '../../domain/colors';
 import { addMin, dayDiff, hm, overlapsDay, sameDay } from '../../domain/dates';
 import { matchesFilter } from '../../domain/labels';
@@ -11,6 +11,7 @@ import { planner, usePlanner } from '../../state/planner';
 import type { MenuState } from '../common/ContextMenu';
 import { DoneButton } from './DoneButton';
 import { useNow } from '../common/hooks';
+import { useSlideIn } from '../common/motion';
 import { Icon } from '../common/Icon';
 import { LabelTag } from '../common/LabelTag';
 import { repeats } from '../task/recurring';
@@ -80,6 +81,9 @@ export function FocusView({ onEdit, onMenu, onTaskMenu, onAdd, onReview, compact
   const toggle = (id: string) => setExpanded((e) => (e === id ? null : id));
   const expandedAllDay = allDay.find((task) => task.id === expanded);
   const card = { now, isToday, onEdit, onTaskMenu };
+  // Another day slides in from its side: tomorrow from the right, yesterday from the left.
+  const ref = useRef<HTMLDivElement>(null);
+  useSlideIn(ref, new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime(), ':scope > *');
 
   const rows = (list: Task[]) =>
     list.map((task) =>
@@ -93,7 +97,7 @@ export function FocusView({ onEdit, onMenu, onTaskMenu, onAdd, onReview, compact
     );
 
   return (
-    <div className={'focus' + (compact ? ' compact' : '')}>
+    <div ref={ref} className={'focus' + (compact ? ' compact' : '')}>
       <header className="f-head">
         <h1>{dayName(day, now)}</h1>
         {onReview && (
