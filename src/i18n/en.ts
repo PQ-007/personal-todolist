@@ -327,7 +327,7 @@ export const en = {
   'md.moveRow': 'Drag to move the row (or use ↑ ↓)',
   'md.addRow': 'Add row',
   'md.deleteRow': 'Delete row',
-  'md.editCell': 'Click to edit',
+  'md.editCell': 'Click again to edit',
   'md.insertTable': 'Insert table',
   'md.tableCol1': 'Item',
   'md.tableCol2': 'Notes',
@@ -414,6 +414,10 @@ export const en = {
   'slash.code': 'Code block',
   'slash.divider': 'Divider',
   'install.app': 'Install app',
+  'rep.endsOn': 'Until',
+  'rep.endsOnHint': 'Last day it repeats (empty: never ends)',
+  'tv.allDetails': 'Edit details',
+  'tv.noNotes': 'No notes yet. Press Edit to add some.',
 };
 
 export type MsgKey = keyof typeof en;

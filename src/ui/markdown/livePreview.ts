@@ -5,6 +5,7 @@ import type { SyntaxNodeRef } from '@lezer/common';
 import { cellText, parseMarkdown, type Inline } from '../../domain/markdown/parse';
 import { addTableColumn, addTableRow, deleteTableColumn, deleteTableRow, moveTableRow, setTableCell } from '../../domain/markdown/tables';
 import { t } from '../../i18n';
+import { cellKey, copyText, pastedCell, type CellPos } from './tableCells';
 
 /**
  * Obsidian-style live preview for CodeMirror: markdown is shown formatted while you type, and
@@ -167,16 +168,18 @@ function inlineDom(nodes: Inline[], parent: HTMLElement) {
 /** A cell to open for typing once a table is first drawn (a table just inserted). */
 let pendingCell: { from: number; line: number; col: number } | null = null;
 /**
- * How to open a cell of the table drawn last at each position. Saving a cell redraws its table
- * during the save itself, so the next cell can be opened right after it: no keystroke typed
- * just after Tab or Enter is lost.
+ * How to open (or select) a cell of the table drawn last at each position. Saving a cell redraws
+ * its table during the save itself, so the next cell can be opened right after it: no keystroke
+ * typed just after Tab or Enter is lost.
  */
-const openers = new Map<number, (line: number, col: number) => void>();
+const openers = new Map<number, (line: number, col: number, text?: string) => void>();
+const selectors = new Map<number, (line: number, col: number) => void>();
 
 /**
- * A pipe table drawn as a table, edited in place like Obsidian: click a cell to type in it
- * (Enter goes down a row, adding one at the end; Tab and Shift+Tab move across; Escape leaves it),
- * tick checkbox cells, add rows and columns, delete a row. The markdown source never shows.
+ * A pipe table drawn as a table that works like a spreadsheet (see tableCells.ts): click a cell
+ * to select it, Ctrl/⌘+C copies all of it, a second click, Enter or typing edits it (Enter then
+ * goes down a row, adding one at the end; Tab and Shift+Tab move across; Escape leaves it).
+ * Checkbox cells tick, rows and columns can be added, and rows deleted. The markdown source never shows.
  */
 class TableWidget extends WidgetType {
   constructor(
@@ -192,10 +195,14 @@ class TableWidget extends WidgetType {
     return true;
   }
 
-  /** Replaces this table's text, then opens cell `open` (line and column in the table) of the redrawn table. */
-  private write(view: EditorView, next: string, open: { line: number; col: number } | null = null) {
+  /**
+   * Replaces this table's text, then opens cell `open` (line and column in the table) of the
+   * redrawn table for typing, or selects cell `select`.
+   */
+  private write(view: EditorView, next: string, open: CellPos | null = null, select: CellPos | null = null) {
     view.dispatch({ changes: { from: this.from, to: this.from + this.text.length, insert: next } });
     if (open) openers.get(this.from)?.(open.line, open.col);
+    else if (select) selectors.get(this.from)?.(select.line, select.col);
   }
 
   toDOM(view: EditorView) {
@@ -209,18 +216,13 @@ class TableWidget extends WidgetType {
     const cols = block.head.raw.length;
     const rows = [block.head, ...block.rows];
     const lastLine = block.rows.at(-1)?.line ?? 1;
+    const lines = rows.map((x) => x.line);
     const cellEls = new Map<string, HTMLElement>();
     const keyOf = (line: number, col: number) => `${line}:${col}`;
+    const selectCell = (line: number, col: number) => cellEls.get(keyOf(line, col))?.focus();
 
-    /** The cell after (dir 1) or before (-1) one, row by row. */
-    const neighbour = (line: number, col: number, dir: 1 | -1) => {
-      const c = col + dir;
-      if (c >= 0 && c < cols) return { line, col: c };
-      const r = rows.findIndex((x) => x.line === line) + dir;
-      return rows[r] ? { line: rows[r]!.line, col: dir > 0 ? 0 : cols - 1 } : null;
-    };
-
-    const openCell = (line: number, col: number) => {
+    /** Opens a cell for typing, with its text, or replacing it with `typed` (a key pressed on the selected cell). */
+    const openCell = (line: number, col: number, typed?: string) => {
       const cell = cellEls.get(keyOf(line, col));
       const row = rows.find((x) => x.line === line);
       if (!cell || !row || cell.querySelector('input')) return;
@@ -229,7 +231,7 @@ class TableWidget extends WidgetType {
       const shown = [...cell.childNodes];
       const input = document.createElement('input');
       input.className = 'cm-md-cellinput';
-      input.value = cellText(raw);
+      input.value = typed ?? cellText(raw);
       cell.replaceChildren(input);
       cell.classList.add('editing');
       let done = false;
@@ -237,44 +239,93 @@ class TableWidget extends WidgetType {
         cell.classList.remove('editing');
         cell.replaceChildren(...shown);
       };
-      const finish = (next: { line: number; col: number } | null, addRow = false) => {
+      /** Saves, then selects `next` (none: the cell was left by clicking elsewhere). */
+      const finish = (next: CellPos | null, addRow = false) => {
         if (done) return;
         done = true;
         const value = input.value;
         if (value === cellText(raw) && !addRow) {
           close();
-          if (next) openCell(next.line, next.col);
-          else view.focus();
+          if (next) selectCell(next.line, next.col);
           return;
         }
         let text = value === cellText(raw) ? this.text : setTableCell(this.text, line, col, value);
         if (addRow) text = addTableRow(text, lastLine, cols);
-        this.write(view, text, next);
-        if (!next) view.focus();
+        this.write(view, text, null, next);
       };
       input.addEventListener('keydown', (e) => {
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') {
           e.preventDefault();
           // Down a row; past the last row, a new row.
-          if (line === lastLine) finish({ line: lastLine + 1, col }, true);
-          else {
-            const r = rows.findIndex((x) => x.line === line);
-            finish(rows[r + 1] ? { line: rows[r + 1]!.line, col } : null);
-          }
+          if (line === lastLine && line !== 0) finish({ line: lastLine + 1, col }, true);
+          else finish({ line: lines[lines.indexOf(line) + 1] ?? line, col });
         } else if (e.key === 'Tab') {
           e.preventDefault();
-          finish(neighbour(line, col, e.shiftKey ? -1 : 1));
+          const a = cellKey(e, { line, col }, lines, cols, true);
+          finish(a?.kind === 'select' ? a.to : { line, col });
         } else if (e.key === 'Escape') {
           // Leaves the cell keeping what was typed (and doesn't close the dialog).
           e.preventDefault();
           e.stopPropagation();
-          finish(null);
+          finish({ line, col });
         }
+      });
+      input.addEventListener('paste', (e) => {
+        // A cell holds one line.
+        const text = e.clipboardData?.getData('text/plain') ?? '';
+        if (!/[\r\n\t]/.test(text)) return;
+        e.preventDefault();
+        input.setRangeText(pastedCell(text), input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, 'end');
       });
       input.addEventListener('blur', () => finish(null));
       input.focus();
-      input.select();
+      if (typed == null) input.select();
+      else input.setSelectionRange(typed.length, typed.length);
+    };
+
+    /** Spreadsheet keys on a selected cell (see tableCells.ts). */
+    const cellKeys = (cell: HTMLElement, line: number, col: number, raw: string) => {
+      const pos = { line, col };
+      cell.tabIndex = -1;
+      cell.dataset.cell = keyOf(line, col);
+      cell.addEventListener('keydown', (e) => {
+        if (e.target !== cell || e.keyCode === 229) return;
+        const a = cellKey(e, pos, lines, cols, true);
+        if (!a) return;
+        e.preventDefault();
+        e.stopPropagation();
+        switch (a.kind) {
+          case 'select':
+            return selectCell(a.to.line, a.to.col);
+          case 'edit':
+            if (CHECK_CELL.test(raw) && line !== 0) return this.write(view, setTableCell(this.text, line, col, raw === '[ ]' ? '[x]' : '[ ]'), null, pos);
+            return openCell(line, col, a.text);
+          case 'copy':
+            return copyText(cellText(raw));
+          case 'cut':
+            copyText(cellText(raw));
+            return this.write(view, setTableCell(this.text, line, col, ''), null, pos);
+          case 'clear':
+            return this.write(view, setTableCell(this.text, line, col, ''), null, pos);
+          case 'leave':
+            return view.focus();
+        }
+      });
+      cell.addEventListener('paste', (e) => {
+        if (e.target !== cell) return;
+        e.preventDefault();
+        this.write(view, setTableCell(this.text, line, col, pastedCell(e.clipboardData?.getData('text/plain') ?? '')), null, pos);
+      });
+      // A click selects the cell; a click on the selected cell edits it.
+      cell.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || (e.target as Element).closest('a,input,button,.cm-md-rowgrip')) return;
+        e.preventDefault();
+        if (document.activeElement === cell) return openCell(line, col);
+        cell.focus();
+        // Leaving a cell being typed in saves it, which redraws the table: select in the new one.
+        if (!cell.isConnected) selectors.get(this.from)?.(line, col);
+      });
     };
 
     const table = document.createElement('table');
@@ -299,14 +350,8 @@ class TableWidget extends WidgetType {
           });
           cell.className = 'cm-md-checkcell';
           cell.append(box);
-        } else {
-          inlineDom(row.cells[c] ?? [], cell);
-          cell.addEventListener('mousedown', (e) => {
-            if ((e.target as Element).closest('a,input,button,.cm-md-rowgrip')) return;
-            e.preventDefault();
-            openCell(row.line, c);
-          });
-        }
+        } else inlineDom(row.cells[c] ?? [], cell);
+        cellKeys(cell, row.line, c, raw);
         // Deleting a column, from its header (a table keeps at least one).
         if (head && cols > 1) {
           const del = document.createElement('button');
@@ -393,6 +438,7 @@ class TableWidget extends WidgetType {
 
     wrap.append(table, tools);
     openers.set(this.from, openCell);
+    selectors.set(this.from, selectCell);
     // A table just inserted: open the cell the cursor was put in, once it's on the page.
     const want = pendingCell;
     if (want && want.from === this.from) {

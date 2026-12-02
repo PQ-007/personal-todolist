@@ -389,8 +389,9 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .adlabel,.adcell{position:sticky;top:56px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);min-height:28px;padding:3px}
 .adlabel{left:0;z-index:7;font-size:10.5px;color:var(--faint);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;white-space:nowrap}
 .adcell{border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
-.chip{display:block;width:100%;text-align:left;border:0;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 34%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 22%,var(--bg)));box-shadow:inset 3px 0 0 var(--c);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 30%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 19%,var(--bg)))}
+/* Calendar tasks look like the to-do cards in the stack (.scard): a colored edge on a light tint of the color. */
+.chip{display:block;width:100%;text-align:left;border:0;background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 10%,var(--panel)),var(--panel) 75%);box-shadow:inset 0 0 0 1px var(--line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip:hover{background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 14%,var(--hover)),var(--hover) 75%)}
 .chip.done{text-decoration:line-through;opacity:.45;filter:saturate(.15)}
 .times{position:sticky;left:0;z-index:4;background:var(--bg);height:calc(24*var(--hpx))}
 .times span{position:absolute;right:8px;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums;transform:translateY(-50%)}
@@ -406,8 +407,8 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 
 /* event cards */
 /* A card is just its name, centered, with the same space on both sides of the colored edge. */
-.card{position:absolute;z-index:2;overflow:hidden;cursor:pointer;border-radius:6px;padding:4px 10px 4px 13px;display:flex;align-items:center;container-type:size;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 22%,var(--bg)));user-select:none;-webkit-user-select:none}
-.card:hover{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 20%,var(--bg)))}
+.card{position:absolute;z-index:2;overflow:hidden;cursor:pointer;border-radius:6px;padding:4px 10px 4px 13px;display:flex;align-items:center;container-type:size;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 10%,var(--panel)),var(--panel) 75%);box-shadow:inset 0 0 0 1px var(--line);user-select:none;-webkit-user-select:none}
+.card:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 14%,var(--hover)),var(--hover) 75%)}
 .card:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-index:8}
 .card.dragging{z-index:9;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:grabbing;transition:none}
 .card.to-stack{opacity:.5}
@@ -461,7 +462,8 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .mchip{display:flex;align-items:center;gap:6px;width:100%;min-width:0;border:0;background:transparent;text-align:left;padding:1px 6px;border-radius:5px;font-size:12px;line-height:1.5;color:var(--text)}
 .mchip::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,var(--c),var(--c2,var(--c)))}
 .mchip:hover{background:var(--hover)}
-.mchip.allday{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 22%,var(--bg)),color-mix(in srgb,var(--c2,var(--c)) 13%,var(--bg)));font-weight:500}
+.mchip.allday{background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 10%,var(--panel)),var(--panel) 75%);box-shadow:inset 0 0 0 1px var(--line);padding-left:8px;font-weight:500}
+.mchip.allday:hover{background:linear-gradient(var(--c),var(--c2,var(--c))) left/3px 100% no-repeat,linear-gradient(100deg,color-mix(in srgb,var(--c) 14%,var(--hover)),var(--hover) 75%)}
 .mchip.allday::before{display:none}
 .mchip.done{opacity:.45;filter:saturate(.15);text-decoration:line-through}
 .mtime{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -573,7 +575,9 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .cm-md-table a{color:var(--accent)}
 .cm-md-checkcell{text-align:center!important}
 .cm-md-checkcell .cm-md-check{margin:0}
-.cm-md-table td,.cm-md-table th{cursor:text}
+.cm-md-table td,.cm-md-table th{cursor:cell}
+/* The selected cell, as in a spreadsheet. */
+.cm-md-table :is(td,th):focus,.md-table .md-cell:focus{outline:2px solid var(--accent);outline-offset:-2px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .cm-md-table td.editing,.cm-md-table th.editing{padding:2px 4px}
 .cm-md-cellinput{width:100%;min-width:4em;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;outline:0}
 .cm-md-table td{position:relative}
@@ -666,10 +670,9 @@ dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}
 .md-table .md-gripcol,.md-table .md-actcol{width:24px;padding:0;text-align:center}
 .md-table .md-gripcol .md-grip{position:static;opacity:.35;margin:auto}
 .md-table tr:hover .md-grip,.md-table .md-grip:focus-visible{opacity:1}
-.md-cell{cursor:text;min-width:3em}
+.md-cell{cursor:cell;min-width:3em}
 .md-cell:empty::after{content:"\00a0"}
-.md-cell:hover{box-shadow:inset 0 0 0 1px var(--line2)}
-.md-cell:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.md-cell.editable:hover{box-shadow:inset 0 0 0 1px var(--line2)}
 .md-table td.md-editing,.md-table th.md-editing{padding:2px 4px}
 .md-cell-input{width:100%;min-width:5em;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;outline:0}
 .md-checkcell{text-align:center}
@@ -713,6 +716,8 @@ dialog.tview{width:min(1040px,94vw);min-height:min(600px,86vh);max-height:90vh;o
 .tv-notes .toolbar{opacity:.55;transition:opacity .15s}
 .tv-notes:focus-within .toolbar,.tv-notes .toolbar:hover{opacity:1}
 .tv-notes .md{max-width:none;padding:0}
+.tv-nonotes{display:block;width:100%;min-height:80px;border:1px dashed var(--line2);border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:14px;text-align:center;cursor:pointer}
+.tv-nonotes:hover{color:var(--text);border-color:var(--muted)}
 .tv-notes .md li.task{margin:6px 0}
 .tv-notes .md li.task label{gap:12px}
 .tv-notes .md li.task input{width:20px;height:20px;margin-top:5px;accent-color:var(--c)}
@@ -996,15 +1001,15 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
    Light theme: tinted cards with text in a deep shade of the task color (instead of
    faint pastels), and a hairline plus soft shadow so white cards stand off the grey sidebars.
    ========================================================================== */
-:root[data-theme="light"] .card,:root[data-theme="light"] .chip,:root[data-theme="light"] .mchip.allday,:root[data-theme="light"] .f-allday li{
+:root[data-theme="light"] .f-allday li{
   background:linear-gradient(120deg,color-mix(in srgb,var(--c) 34%,#fff),color-mix(in srgb,var(--c2,var(--c)) 20%,#fff));color:color-mix(in srgb,var(--c) 42%,#111111)}
-:root[data-theme="light"] .card:hover,:root[data-theme="light"] .chip:hover{background:linear-gradient(120deg,color-mix(in srgb,var(--c) 44%,#fff),color-mix(in srgb,var(--c2,var(--c)) 28%,#fff))}
 :root[data-theme="light"] .spine{background:color-mix(in srgb,var(--c) 40%,transparent)}
 :root[data-theme="light"] .card.isdone,:root[data-theme="light"] .chip.done{opacity:1;filter:none;background:#fff;color:var(--faint);box-shadow:inset 0 0 0 1px var(--line)}
 :root[data-theme="light"] .card.isdone .spine{background:var(--line2)}
 :root[data-theme="light"] .card.isdone .spine i{background:var(--line2)}
 :root[data-theme="light"] .card.isdone:hover{background:var(--shade)}
-:root[data-theme="light"] .f-card,:root[data-theme="light"] .scard{
+:root[data-theme="light"] .card.dragging{box-shadow:0 0 0 1px var(--line),0 10px 28px rgba(0,0,0,.18)}
+:root[data-theme="light"] .f-card,:root[data-theme="light"] .scard,:root[data-theme="light"] .card,:root[data-theme="light"] .chip,:root[data-theme="light"] .mchip.allday{
   box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.05)}
 :root[data-theme="light"] .mode.on{box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px var(--line2)}
 :root[data-theme="light"] .tv-head{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,#fff),color-mix(in srgb,var(--c2,var(--c)) 7%,#fff) 55%,#fff)}
@@ -1022,6 +1027,9 @@ dialog.palette{width:min(620px,94vw);margin:12vh auto auto;max-height:70vh;overf
   appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
   background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat}
 .mrepeat select:disabled{opacity:.6}
+.muntil input{height:32px;padding:0 8px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;color-scheme:inherit}
+.muntil input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.muntil-label{font-size:13px}
 .mrepeat select:focus,.rp select:focus,.rp input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
 .ctitle .crep{flex:none;display:inline-flex;opacity:.7}
 .ctitle .crep .icon{width:.85em;height:.85em}

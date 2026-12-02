@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { colorVars } from '../../domain/colors';
 import { addDays, addMin, hm, sameDay } from '../../domain/dates';
-import { countTasks } from '../../domain/markdown/tasks';
+import { countTasks, toggleTaskLine } from '../../domain/markdown/tasks';
 import { parseRule } from '../../domain/recurrence';
 import type { Task } from '../../domain/types';
 import { fmtDate, fmtDuration, t } from '../../i18n';
@@ -14,6 +14,7 @@ import { deleteTask, repeats } from './recurring';
 import { remindersText } from './reminderText';
 import { describeRepeat } from './repeatText';
 import { TagChip } from '../common/TagChip';
+import { MarkdownView } from '../markdown/MarkdownView';
 
 // CodeMirror loads with the first notes shown.
 const MarkdownEditor = lazy(() => import('../markdown/MarkdownEditor'));
@@ -38,10 +39,15 @@ function whenText(task: Task): string {
 /** Notes typed in the view are saved this long after typing stops (or on leaving them), not per key. */
 const SAVE_MS = 1500;
 
-/** The read view of a task: big title, when, label, checklist progress and notes written in place. */
+/**
+ * The read view of a task: big title, when, label, checklist progress and its notes. The notes
+ * are read-only (checkboxes still tick) until Edit, which makes them editable in place; "Edit
+ * details" opens the full form (`onEdit`).
+ */
 export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit: () => void }) {
   usePlanner();
   const task = planner.find(id);
+  const [editing, setEditing] = useState(false);
 
   // The notes as typed. A change from elsewhere (another device, a tick in the sidebar) is taken
   // in only while nothing typed here is waiting to be saved.
@@ -66,6 +72,16 @@ export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => v
     setDraft(text);
     if (pending.current) clearTimeout(pending.current.timer);
     pending.current = { text, timer: setTimeout(flush, SAVE_MS) };
+  };
+  /** A tick in the read-only notes is saved at once. */
+  const tick = (text: string) => {
+    onNotes(text);
+    flush();
+  };
+  const startEditing = () => setEditing(true);
+  const stopEditing = () => {
+    flush();
+    setEditing(false);
   };
 
   useEffect(() => {
@@ -93,7 +109,8 @@ export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => v
     if (isTyping(e.target) || (e.target as Element).closest('a') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (shortcutKey(e.nativeEvent) === 'e') {
       e.preventDefault();
-      onEdit();
+      if (editing) onEdit();
+      else startEditing();
     } else if (e.key === 'Delete') {
       e.preventDefault();
       // The view closes by itself once the task is gone (and stays if a repeat question is cancelled).
@@ -115,7 +132,7 @@ export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => v
               </span>
             )}
             <span className="sp" />
-            <button type="button" className="iconbtn" aria-label={t('menu.edit')} title={`${t('menu.edit')} (E)`} onClick={onEdit}>
+            <button type="button" className="iconbtn" aria-label={t('tv.allDetails')} title={t('tv.allDetails')} onClick={onEdit}>
               <Icon name="edit" />
             </button>
             <button type="button" className="iconbtn tv-extra" aria-label={t('menu.duplicate')} title={t('menu.duplicate')} onClick={() => planner.duplicate(task.id)}>
@@ -169,22 +186,42 @@ export function TaskView({ id, onClose, onEdit }: { id: string; onClose: () => v
             </div>
           )}
           <div
-            className="tv-notes"
+            className={'tv-notes' + (editing ? ' editing' : '')}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node)) flush();
             }}
           >
-            <Suspense fallback={<div className="mdedit" />}>
-              <MarkdownEditor value={draft} onChange={onNotes} />
-            </Suspense>
+            {editing ? (
+              <Suspense fallback={<div className="mdedit" />}>
+                <MarkdownEditor value={draft} onChange={onNotes} autoFocus />
+              </Suspense>
+            ) : draft.trim() ? (
+              <MarkdownView source={draft} onToggle={(line) => tick(toggleTaskLine(draft, line))} onCheck={tick} />
+            ) : (
+              <button type="button" className="tv-nonotes" onClick={startEditing}>
+                {t('tv.noNotes')}
+              </button>
+            )}
           </div>
         </div>
 
         <footer className="tv-foot">
-          <button type="button" className="btn ghost" onClick={onEdit}>
-            <Icon name="edit" size={16} />
-            {t('menu.edit')}
-          </button>
+          {editing ? (
+            <>
+              <button type="button" className="btn" onClick={stopEditing}>
+                <Icon name="check" size={16} />
+                {t('set.done')}
+              </button>
+              <button type="button" className="btn ghost" onClick={onEdit}>
+                {t('tv.allDetails')}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn ghost" title={`${t('menu.edit')} (E)`} onClick={startEditing}>
+              <Icon name="edit" size={16} />
+              {t('menu.edit')}
+            </button>
+          )}
           <span className="sp" />
           <button type="button" className={'btn' + (task.done ? '' : ' primary')} onClick={() => void planner.toggleDone(task.id)}>
             <Icon name={task.done ? 'x' : 'check'} size={16} />

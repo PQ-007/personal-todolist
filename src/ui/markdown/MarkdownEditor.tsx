@@ -24,6 +24,8 @@ const TOOLS: { icon: IconName; label: MsgKey; make: (doc: string, from: number, 
 interface Props {
   value: string;
   onChange: (v: string) => void;
+  /** Focus the notes when they first show, with the cursor at the end. */
+  autoFocus?: boolean;
 }
 
 /**
@@ -31,7 +33,7 @@ interface Props {
  * list continuation on Enter. CodeMirror keeps its own undo history and handles IME input.
  * Loaded lazily, so it's the default export.
  */
-export default function MarkdownEditor({ value, onChange }: Props) {
+export default function MarkdownEditor({ value, onChange, autoFocus }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const changed = useRef(onChange);
@@ -85,6 +87,12 @@ export default function MarkdownEditor({ value, onChange }: Props) {
       annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)],
     });
   }, [value]);
+
+  // After the text is in (the effect above), so the cursor starts at its end.
+  const focusFirst = useRef(autoFocus);
+  useEffect(() => {
+    if (focusFirst.current) view.current?.focus();
+  }, []);
 
   const apply = (make: (doc: string, from: number, to: number) => Edit) => {
     const v = view.current;

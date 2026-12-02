@@ -328,7 +328,7 @@ export const ja: Messages = {
   'md.moveRow': 'ドラッグで行を移動（↑ ↓ でも可）',
   'md.addRow': '行を追加',
   'md.deleteRow': '行を削除',
-  'md.editCell': 'クリックして編集',
+  'md.editCell': 'もう一度クリックして編集',
   'md.insertTable': '表を挿入',
   'md.tableCol1': '項目',
   'md.tableCol2': 'メモ',
@@ -415,4 +415,8 @@ export const ja: Messages = {
   'slash.code': 'コードブロック',
   'slash.divider': '区切り線',
   'install.app': 'アプリをインストール',
+  'rep.endsOn': '終了日',
+  'rep.endsOnHint': '繰り返す最後の日（空欄：終了なし）',
+  'tv.allDetails': '詳細を編集',
+  'tv.noNotes': 'メモはまだありません。「編集」で追加できます。',
 };

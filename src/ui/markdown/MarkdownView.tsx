@@ -1,10 +1,22 @@
-import { Fragment, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type CSSProperties,
+  type DragEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import type { Align, Block, Inline, ListItem, TableRow } from '../../domain/markdown/parse';
 import { cellText, parseMarkdown } from '../../domain/markdown/parse';
 import { addTableRow, deleteTableRow, moveTableRow, setTableCell } from '../../domain/markdown/tables';
 import { t } from '../../i18n';
 import { Icon } from '../common/Icon';
 import { isImeKey } from '../common/ime';
+import { cellKey, copyText, pastedCell, type CellPos } from './tableCells';
 
 type Place = 'before' | 'after';
 type Table = Extract<Block, { t: 'table' }>;
@@ -19,6 +31,8 @@ interface Props {
   onMove?: (from: number, to: number, place: Place) => void;
   /** Editing in place (table cells and rows): the whole new source. Without it tables are read-only. */
   onEdit?: (source: string) => void;
+  /** Ticking a checkbox cell of a table that is otherwise read-only: the whole new source. */
+  onCheck?: (source: string) => void;
 }
 
 /** What is being dragged: a source line, and the group it may be dropped in (the list items, or one table's rows). */
@@ -31,20 +45,34 @@ interface Drag {
  * Renders markdown as React elements. Text is never interpreted as HTML.
  *
  * With `onMove` and `onEdit`, list items and table rows can be reordered: drag them anywhere on
- * the row (with a mouse), drag the grip (by touch), or focus the grip and use ↑ ↓. Table cells
- * are edited by clicking them; Enter or Tab saves, Escape cancels.
+ * the row (with a mouse), drag the grip (by touch), or focus the grip and use ↑ ↓. Tables work
+ * like a spreadsheet (see tableCells.ts): click a cell to select it, Ctrl/⌘+C copies all of it, and
+ * a second click, Enter or typing edits it; Enter or Tab saves, Escape cancels.
  */
-export function MarkdownView({ source, onToggle, onMove, onEdit }: Props) {
+export function MarkdownView({ source, onToggle, onMove, onEdit, onCheck }: Props) {
   const blocks = parseMarkdown(source);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drop, setDrop] = useState<{ line: number; place: Place } | null>(null);
-  const [editing, setEditing] = useState<{ line: number; col: number } | null>(null);
+  const [editing, setEditing] = useState<(CellPos & { text?: string }) | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  // The cell to select once the table is redrawn (after saving one; a new row may take a render to show).
+  const refocus = useRef<CellPos | null>(null);
+  useEffect(() => {
+    const at = refocus.current;
+    const el = at && root.current?.querySelector<HTMLElement>(`[data-cell="${at.line}:${at.col}"]`);
+    if (!el) return;
+    refocus.current = null;
+    el.focus();
+  });
 
   const endDrag = () => {
     setDrag(null);
     setDrop(null);
   };
   const edit = onEdit && ((fn: (md: string) => string) => onEdit(fn(source)));
+  /** Ticking a checkbox cell: allowed when editing, or with `onCheck` alone. */
+  const changeOf = onEdit ?? onCheck;
+  const tick = changeOf && ((fn: (md: string) => string) => changeOf(fn(source)));
 
   /** Moves the dragged line next to `to`, as its group does it. */
   const move = (d: Drag, to: number, place: Place) => {
@@ -150,54 +178,111 @@ export function MarkdownView({ source, onToggle, onMove, onEdit }: Props) {
     const group = 'table-' + b.head.line;
     const cols = b.head.raw.length;
     const sorting = !!edit;
+    const lines = [b.head.line, ...b.rows.map((r) => r.line)];
+    const lastLine = lines.at(-1)!;
 
-    const commit = (line: number, col: number, value: string, then?: { line: number; col: number } | null) => {
-      edit?.((md) => setTableCell(md, line, col, value));
-      setEditing(then ?? null);
+    /** Saves a cell, then selects `then` (or nothing: the cell was left by clicking elsewhere). */
+    const commit = (line: number, col: number, value: string, then: CellPos | null, addRow = false) => {
+      edit?.((md) => {
+        const next = setTableCell(md, line, col, value);
+        return addRow ? addTableRow(next, lastLine, cols) : next;
+      });
+      setEditing(null);
+      refocus.current = then;
     };
-    /** The cell after (or before) one, row by row, for Tab and Shift+Tab. */
-    const neighbour = (line: number, col: number, dir: 1 | -1) => {
-      const all = [b.head, ...b.rows];
-      const r = all.findIndex((x) => x.line === line);
-      const c = col + dir;
-      if (c >= 0 && c < cols) return { line, col: c };
-      const row = all[r + dir];
-      return row ? { line: row.line, col: dir > 0 ? 0 : cols - 1 } : null;
+    const setCell = (pos: CellPos, value: string) => {
+      edit?.((md) => setTableCell(md, pos.line, pos.col, value));
+      refocus.current = pos;
+    };
+
+    const onCellKey = (e: KeyboardEvent<HTMLElement>, pos: CellPos, raw: string) => {
+      if (e.target !== e.currentTarget || isImeKey(e)) return;
+      const a = cellKey(e, pos, lines, cols, !!edit);
+      if (!a) {
+        // Delete on a selected cell is about the cell, never the task around it (it deletes the task in the task view).
+        if (e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      switch (a.kind) {
+        case 'select':
+          e.currentTarget.closest('table')?.querySelector<HTMLElement>(`[data-cell="${a.to.line}:${a.to.col}"]`)?.focus();
+          break;
+        case 'edit':
+          if (CHECK_CELL.test(raw) && pos.line !== b.head.line) setCell(pos, raw === '[ ]' ? '[x]' : '[ ]');
+          else setEditing({ ...pos, text: a.text });
+          break;
+        case 'copy':
+          copyText(cellText(raw));
+          break;
+        case 'cut':
+          copyText(cellText(raw));
+          setCell(pos, '');
+          break;
+        case 'clear':
+          setCell(pos, '');
+          break;
+        case 'leave':
+          e.currentTarget.blur();
+          break;
+      }
     };
 
     const cell = (row: TableRow, col: number, head: boolean) => {
       const Tag = head ? 'th' : 'td';
       const raw = row.raw[col] ?? '';
+      const pos = { line: row.line, col };
       const align = b.align[col];
       const style: CSSProperties | undefined = align ? { textAlign: align as Exclude<Align, null> } : undefined;
       if (editing?.line === row.line && editing.col === col) {
+        const typed = editing.text;
         return (
           <Tag key={col} style={style} className="md-editing">
             <input
               className="md-cell-input"
-              defaultValue={cellText(raw)}
+              defaultValue={typed ?? cellText(raw)}
               autoFocus
               aria-label={t('md.editCell')}
-              onFocus={(e) => e.currentTarget.select()}
-              // Every way out saves through blur, once: Enter and Tab say where to go next, Escape cancels.
+              onFocus={(e) => (typed == null ? e.currentTarget.select() : e.currentTarget.setSelectionRange(typed.length, typed.length))}
+              onPaste={(e) => {
+                // A cell holds one line.
+                const text = e.clipboardData.getData('text/plain');
+                if (!/[\r\n\t]/.test(text)) return;
+                e.preventDefault();
+                const el = e.currentTarget;
+                el.setRangeText(pastedCell(text), el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length, 'end');
+              }}
+              // Every way out saves through blur, once: Enter and Tab say which cell to select next, Escape cancels.
               onBlur={(e) => {
-                const { next, cancel } = e.currentTarget.dataset;
-                if (cancel) setEditing(null);
-                else commit(row.line, col, e.currentTarget.value, next ? (JSON.parse(next) as { line: number; col: number }) : null);
+                const { next, cancel, addRow } = e.currentTarget.dataset;
+                if (cancel) {
+                  setEditing(null);
+                  refocus.current = pos;
+                } else commit(row.line, col, e.currentTarget.value, next ? (JSON.parse(next) as CellPos) : null, !!addRow);
               }}
               onKeyDown={(e) => {
                 if (isImeKey(e)) return;
+                const el = e.currentTarget;
                 if (e.key === 'Enter' || e.key === 'Tab') {
                   e.preventDefault();
                   e.stopPropagation();
-                  const next = e.key === 'Tab' && neighbour(row.line, col, e.shiftKey ? -1 : 1);
-                  if (next) e.currentTarget.dataset.next = JSON.stringify(next);
-                  e.currentTarget.blur();
+                  // Enter goes down a row (past the last one, to a new row); Tab across.
+                  let next: CellPos | null;
+                  if (e.key === 'Tab') {
+                    const a = cellKey(e, pos, lines, cols, true);
+                    next = a?.kind === 'select' ? a.to : pos;
+                  } else if (row.line === lastLine && !head) {
+                    next = { line: lastLine + 1, col };
+                    el.dataset.addRow = '1';
+                  } else next = { line: lines[lines.indexOf(row.line) + 1] ?? row.line, col };
+                  el.dataset.next = JSON.stringify(next);
+                  el.blur();
                 } else if (e.key === 'Escape') {
                   e.preventDefault();
                   e.stopPropagation();
-                  e.currentTarget.dataset.cancel = '1';
-                  e.currentTarget.blur();
+                  el.dataset.cancel = '1';
+                  el.blur();
                 }
               }}
             />
@@ -205,11 +290,23 @@ export function MarkdownView({ source, onToggle, onMove, onEdit }: Props) {
         );
       }
       const check = CHECK_CELL.exec(raw);
+      const selectable = {
+        tabIndex: row.line === b.head.line && col === 0 ? 0 : -1,
+        'data-cell': `${row.line}:${col}`,
+        onKeyDown: (e: KeyboardEvent<HTMLElement>) => onCellKey(e, pos, raw),
+        onPaste: edit
+          ? (e: ClipboardEvent<HTMLElement>) => {
+              if (e.target !== e.currentTarget) return;
+              e.preventDefault();
+              setCell(pos, pastedCell(e.clipboardData.getData('text/plain')));
+            }
+          : undefined,
+      };
       if (check && !head) {
         const done = check[1] !== ' ';
         return (
-          <Tag key={col} style={style} className="md-checkcell">
-            <input type="checkbox" checked={done} disabled={!edit} onChange={() => edit?.((md) => setTableCell(md, row.line, col, done ? '[ ]' : '[x]'))} />
+          <Tag key={col} style={style} className="md-checkcell md-cell" {...selectable}>
+            <input type="checkbox" checked={done} disabled={!tick} onChange={() => tick?.((md) => setTableCell(md, row.line, col, done ? '[ ]' : '[x]'))} />
           </Tag>
         );
       }
@@ -217,17 +314,16 @@ export function MarkdownView({ source, onToggle, onMove, onEdit }: Props) {
         <Tag
           key={col}
           style={style}
-          className={edit ? 'md-cell' : undefined}
+          className={'md-cell' + (edit ? ' editable' : '')}
           title={edit ? t('md.editCell') : undefined}
-          tabIndex={edit ? 0 : undefined}
-          onClick={edit ? (e) => !(e.target as Element).closest('a') && setEditing({ line: row.line, col }) : undefined}
-          onKeyDown={
+          {...selectable}
+          // A click selects the cell; a click on the selected cell edits it.
+          onMouseDown={
             edit
               ? (e) => {
-                  if (e.key === 'Enter' && e.target === e.currentTarget) {
-                    e.preventDefault();
-                    setEditing({ line: row.line, col });
-                  }
+                  if (e.button !== 0 || (e.target as Element).closest('a') || document.activeElement !== e.currentTarget) return;
+                  e.preventDefault();
+                  setEditing(pos);
                 }
               : undefined
           }
@@ -293,7 +389,7 @@ export function MarkdownView({ source, onToggle, onMove, onEdit }: Props) {
   };
 
   return (
-    <div className={'md' + (onMove ? ' md-sortable' : '')}>
+    <div ref={root} className={'md' + (onMove ? ' md-sortable' : '')}>
       {blocks.map((b, i) => {
         switch (b.t) {
           case 'heading': {

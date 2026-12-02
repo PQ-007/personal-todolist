@@ -328,7 +328,7 @@ export const mn: Messages = {
   'md.moveRow': 'Мөрийг чирж зөөх (эсвэл ↑ ↓)',
   'md.addRow': 'Мөр нэмэх',
   'md.deleteRow': 'Мөр устгах',
-  'md.editCell': 'Дарж засах',
+  'md.editCell': 'Дахин дарж засах',
   'md.insertTable': 'Хүснэгт оруулах',
   'md.tableCol1': 'Зүйл',
   'md.tableCol2': 'Тэмдэглэл',
@@ -415,4 +415,8 @@ export const mn: Messages = {
   'slash.code': 'Код',
   'slash.divider': 'Зураас',
   'install.app': 'Апп суулгах',
+  'rep.endsOn': 'Дуусах өдөр',
+  'rep.endsOnHint': 'Давтагдах сүүлийн өдөр (хоосон бол дуусахгүй)',
+  'tv.allDetails': 'Дэлгэрэнгүй засах',
+  'tv.noNotes': 'Тэмдэглэл алга. «Засах» дарж нэмнэ үү.',
 };

@@ -15,7 +15,7 @@ import { deleteTask } from './recurring';
 import { RepeatDialog } from './RepeatDialog';
 import { saveDraft } from './saveDraft';
 import { TaskHead } from './TaskHead';
-import { ReminderSelect, RepeatSelect, TodoLength } from './TaskOptions';
+import { ReminderSelect, RepeatSelect, RepeatUntil, TodoLength } from './TaskOptions';
 import { TemplateButton } from './TemplateButton';
 import { TemplateChip, TemplateStep } from './TemplateStep';
 import { useRepeat } from './useRepeat';
@@ -185,6 +185,16 @@ export function TaskModal({ target, onClose }: { target: ModalTarget; onClose: (
                       }}
                       onCustom={() => setCustomOpen(true)}
                     />
+                    {repeat.ready && (
+                      <RepeatUntil
+                        repeat={repeat.repeat}
+                        from={repeatFrom}
+                        onChange={(r) => {
+                          repeat.setRepeat(r);
+                          setDirty(true);
+                        }}
+                      />
+                    )}
                     <ReminderSelect reminders={draft.reminders} allDay={draft.when.allDay} onChange={(reminders) => change({ reminders })} />
                   </div>
                 </>
